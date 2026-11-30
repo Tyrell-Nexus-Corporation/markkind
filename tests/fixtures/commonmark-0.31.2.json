@@ -1,0 +1,146 @@
+[
+  {
+    "example": 1,
+    "section": "Tabs",
+    "markdown": "\tfoo\tbaz\t\tbim\n",
+    "html": "<pre><code>foo\tbaz\t\tbim\n</code></pre>\n"
+  },
+  {
+    "example": 13,
+    "section": "Backslash escapes",
+    "markdown": "\\\t\\A\\a\\ \\3\\φ\\«\n",
+    "html": "<p>\\\t\\A\\a\\ \\3\\φ\\«</p>\n"
+  },
+  {
+    "example": 17,
+    "section": "Backslash escapes",
+    "markdown": "`` \\[\\` ``\n",
+    "html": "<p><code>\\[\\`</code></p>\n"
+  },
+  {
+    "example": 20,
+    "section": "Backslash escapes",
+    "markdown": "<https://example.com?find=\\*>\n",
+    "html": "<p><a href=\"https://example.com?find=%5C*\">https://example.com?find=\\*</a></p>\n"
+  },
+  {
+    "example": 22,
+    "section": "Backslash escapes",
+    "markdown": "[foo](/bar\\* \"ti\\*tle\")\n",
+    "html": "<p><a href=\"/bar*\" title=\"ti*tle\">foo</a></p>\n"
+  },
+  {
+    "example": 44,
+    "section": "Thematic breaks",
+    "markdown": "+++\n",
+    "html": "<p>+++</p>\n"
+  },
+  {
+    "example": 59,
+    "section": "Thematic breaks",
+    "markdown": "Foo\n---\nbar\n",
+    "html": "<h2>Foo</h2>\n<p>bar</p>\n"
+  },
+  {
+    "example": 62,
+    "section": "ATX headings",
+    "markdown": "# foo\n## foo\n### foo\n#### foo\n##### foo\n###### foo\n",
+    "html": "<h1>foo</h1>\n<h2>foo</h2>\n<h3>foo</h3>\n<h4>foo</h4>\n<h5>foo</h5>\n<h6>foo</h6>\n"
+  },
+  {
+    "example": 80,
+    "section": "Setext headings",
+    "markdown": "Foo *bar*\n=========\n\nFoo *bar*\n---------\n",
+    "html": "<h1>Foo <em>bar</em></h1>\n<h2>Foo <em>bar</em></h2>\n"
+  },
+  {
+    "example": 119,
+    "section": "Fenced code blocks",
+    "markdown": "```\n<\n >\n```\n",
+    "html": "<pre><code>&lt;\n &gt;\n</code></pre>\n"
+  },
+  {
+    "example": 121,
+    "section": "Fenced code blocks",
+    "markdown": "``\nfoo\n``\n",
+    "html": "<p><code>foo</code></p>\n"
+  },
+  {
+    "example": 128,
+    "section": "Fenced code blocks",
+    "markdown": "> ```\n> aaa\n\nbbb\n",
+    "html": "<blockquote>\n<pre><code>aaa\n</code></pre>\n</blockquote>\n<p>bbb</p>\n"
+  },
+  {
+    "example": 142,
+    "section": "Fenced code blocks",
+    "markdown": "```ruby\ndef foo(x)\n  return 3\nend\n```\n",
+    "html": "<pre><code class=\"language-ruby\">def foo(x)\n  return 3\nend\n</code></pre>\n"
+  },
+  {
+    "example": 227,
+    "section": "Blank lines",
+    "markdown": "  \n\naaa\n  \n\n# aaa\n\n  \n",
+    "html": "<p>aaa</p>\n<h1>aaa</h1>\n"
+  },
+  {
+    "example": 248,
+    "section": "Block quotes",
+    "markdown": "> bar\n\nbaz\n",
+    "html": "<blockquote>\n<p>bar</p>\n</blockquote>\n<p>baz</p>\n"
+  },
+  {
+    "example": 272,
+    "section": "List items",
+    "markdown": "    indented code\n\nparagraph\n\n    more code\n",
+    "html": "<pre><code>indented code\n</code></pre>\n<p>paragraph</p>\n<pre><code>more code\n</code></pre>\n"
+  },
+  {
+    "example": 291,
+    "section": "List items",
+    "markdown": "  1.  A paragraph\n    with two lines.\n",
+    "html": "<ol>\n<li>A paragraph\nwith two lines.</li>\n</ol>\n"
+  },
+  {
+    "example": 328,
+    "section": "Code spans",
+    "markdown": "`foo`\n",
+    "html": "<p><code>foo</code></p>\n"
+  },
+  {
+    "example": 335,
+    "section": "Code spans",
+    "markdown": "``\nfoo\nbar  \nbaz\n``\n",
+    "html": "<p><code>foo bar   baz</code></p>\n"
+  },
+  {
+    "example": 348,
+    "section": "Code spans",
+    "markdown": "`foo\n",
+    "html": "<p>`foo</p>\n"
+  },
+  {
+    "example": 353,
+    "section": "Emphasis and strong emphasis",
+    "markdown": "* a *\n",
+    "html": "<p>* a *</p>\n"
+  },
+  {
+    "example": 393,
+    "section": "Emphasis and strong emphasis",
+    "markdown": "*(**foo**)*\n",
+    "html": "<p><em>(<strong>foo</strong>)</em></p>\n"
+  },
+  {
+    "example": 482,
+    "section": "Links",
+    "markdown": "[link](/uri \"title\")\n",
+    "html": "<p><a href=\"/uri\" title=\"title\">link</a></p>\n"
+  },
+  {
+    "example": 594,
+    "section": "Autolinks",
+    "markdown": "<http://foo.bar.baz>\n",
+    "html": "<p><a href=\"http://foo.bar.baz\">http://foo.bar.baz</a></p>\n"
+  }
+]

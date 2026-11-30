@@ -1,0 +1,194 @@
+{
+  "repository": "https://github.com/mermaid-js/mermaid-v13",
+  "tag": "mermaid@13.0.0-alpha.3",
+  "commit": "beaa8010fc218d7db123ec4084ca987964acf9c2",
+  "license": "MIT",
+  "role": "unmodified test-only reference documents, not extension assets",
+  "files": [
+    {
+      "path": "v13/docs/syntax/agentflow.md",
+      "sha256": "6fb2548ea185a327beace01e1f2435c97f286139702bbfb9b053ab5a4092270e",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/agentflow.md"
+    },
+    {
+      "path": "v13/docs/syntax/architecture.md",
+      "sha256": "d6e748183344b969eed444933aaeed0d229e124e27bcaedd5bcf172480f2dbc5",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/architecture.md"
+    },
+    {
+      "path": "v13/docs/syntax/block.md",
+      "sha256": "c24518e1c3582832e3b94b079920c2deb3a8ded431ed181de734d52c94b9d18a",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/block.md"
+    },
+    {
+      "path": "v13/docs/syntax/c4.md",
+      "sha256": "fc37a981d407c2af4851582633f54e046404cbdd2c80f9263efa694d2c334698",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/c4.md"
+    },
+    {
+      "path": "v13/docs/syntax/class.md",
+      "sha256": "5ced6889ee61b7444b934487e3318aef42129ea0b4b1de65bcce0b8485e9d091",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/class.md"
+    },
+    {
+      "path": "v13/docs/syntax/cynefin.md",
+      "sha256": "a82459a56d517114c6065c04f52415615c5ee99e36595107892d7f4c0e31daa2",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/cynefin.md"
+    },
+    {
+      "path": "v13/docs/syntax/er.md",
+      "sha256": "d2288c888261b98571acefd3c6f8a65f255e3b3371634c912a76acdffe337328",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/er.md"
+    },
+    {
+      "path": "v13/docs/syntax/eventmodeling.md",
+      "sha256": "50e6642942c09f2bc1b3dd4f9e38623d59f2c344d41246208c993ad73848d28f",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/eventmodeling.md"
+    },
+    {
+      "path": "v13/docs/syntax/flowchart.md",
+      "sha256": "30408f4d1e01081fb197c3ff58b9076950a04df3a781a460be8ec42f94fe2cb3",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/flowchart.md"
+    },
+    {
+      "path": "v13/docs/syntax/gantt.md",
+      "sha256": "cd99208ea0573a9a735890b168b8a719cc25a56e948f8fc130f3ae9018025ecf",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/gantt.md"
+    },
+    {
+      "path": "v13/docs/syntax/gitgraph.md",
+      "sha256": "62bc7e3a1caeaceb6210178fd3d23fbbab290f13bdf544de02a2351adcfafbf1",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/gitgraph.md"
+    },
+    {
+      "path": "v13/docs/syntax/info.md",
+      "sha256": "934882d2eb8ea608ebb94a65fe453515f3514b26213faca9c124cf3e6807c468",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/info.md"
+    },
+    {
+      "path": "v13/docs/syntax/ishikawa.md",
+      "sha256": "c8903a806ea2182d10f650ee7f98bbb9c1c40dc9edf92171e1d355a3fdc27961",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/ishikawa.md"
+    },
+    {
+      "path": "v13/docs/syntax/journey.md",
+      "sha256": "05931030fb3355dcbc5486f12f0b5238fa2017cd3b38ce80c6cbfe51e6cc07a9",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/journey.md"
+    },
+    {
+      "path": "v13/docs/syntax/kanban.md",
+      "sha256": "53ec4329f9389c46e8ee3c60ef42cf4329fe19723d87553ded193cbee0630615",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/kanban.md"
+    },
+    {
+      "path": "v13/docs/syntax/mindmap.md",
+      "sha256": "bd17a14fa12488626f72031143722742a89c3be918e783aec8da1542c548260c",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/mindmap.md"
+    },
+    {
+      "path": "v13/docs/syntax/packet.md",
+      "sha256": "242af150e25843da09c114de7dbdefe26e53f7b8ce7ea8ab4b1d16e0d6f59521",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/packet.md"
+    },
+    {
+      "path": "v13/docs/syntax/pie.md",
+      "sha256": "1ac98c2a0f609b947980afcb5a60adbbe7bb57f87675c1c49c1c84302ff03012",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/pie.md"
+    },
+    {
+      "path": "v13/docs/syntax/quadrant.md",
+      "sha256": "3ee234fc268e0a4549a32c64cffac9540b009c0de3745cf771931da7f7bbc618",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/quadrant.md"
+    },
+    {
+      "path": "v13/docs/syntax/radar.md",
+      "sha256": "d2413b327635bb402ea36cc6389cedb8c8dd304c681d432f4f8b36a8167a93aa",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/radar.md"
+    },
+    {
+      "path": "v13/docs/syntax/railroad-abnf.md",
+      "sha256": "cd79f1d15549f64f9acba8f728d27abe22a9eca75144e2c0599990133c9f8bb8",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/railroad-abnf.md"
+    },
+    {
+      "path": "v13/docs/syntax/railroad-ebnf.md",
+      "sha256": "1bf8bf22bf221d214103fb9e680b219a18affba64bd26a2fd72d5f246b78a5ee",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/railroad-ebnf.md"
+    },
+    {
+      "path": "v13/docs/syntax/railroad-peg.md",
+      "sha256": "47f92bc50925412f63fac99195f04c4f738db368ecaa6284b7028f8fc7015410",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/railroad-peg.md"
+    },
+    {
+      "path": "v13/docs/syntax/railroad.md",
+      "sha256": "05a875a0a1c6e0389ae9f49ad1370bd645e177e87c867e334207ca31a3fa19cb",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/railroad.md"
+    },
+    {
+      "path": "v13/docs/syntax/requirement.md",
+      "sha256": "b1f4add97e1c9cd4009e2392ed6e96b6d396bf9d7552d2c0d0b70e1533985e43",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/requirement.md"
+    },
+    {
+      "path": "v13/docs/syntax/sankey.md",
+      "sha256": "0dfdff25e40f3f97951204187f9dc654e8432cc35b1897dac3f7e7cd854f1be7",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/sankey.md"
+    },
+    {
+      "path": "v13/docs/syntax/sequence.md",
+      "sha256": "a44b1096812056300774567f7c6ad34e78e05c1964aa1aba614343cbe51a2f8f",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/sequence.md"
+    },
+    {
+      "path": "v13/docs/syntax/state.md",
+      "sha256": "3d1565fa7b43e2a4e953563a61c80728013827349d1cd51764f0c98cd1ae2673",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/state.md"
+    },
+    {
+      "path": "v13/docs/syntax/timeline.md",
+      "sha256": "8c6a7bee0ad266349645599fc7a2c9aeefbabd2a910b7982c0361f7c0a5d0b43",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/timeline.md"
+    },
+    {
+      "path": "v13/docs/syntax/treemap.md",
+      "sha256": "14d4cc5bba30d0876e3496da6ce3cd94fa578b1b1b17a5a3efc892d8d688158c",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/treemap.md"
+    },
+    {
+      "path": "v13/docs/syntax/treeview.md",
+      "sha256": "136d848fca8f6ef4a0819449a7db0cabeb9d5effb72a3d31efcfc385e3095713",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/treeview.md"
+    },
+    {
+      "path": "v13/docs/syntax/usecase.md",
+      "sha256": "550ad0c5daa6a43f338e904800c44e384d33db6725360177d5a0405fa0077100",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/usecase.md"
+    },
+    {
+      "path": "v13/docs/syntax/venn.md",
+      "sha256": "16993884420ae927241094c4cdeb73cbdddb711cc1810298a89ec7ffb686b324",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/venn.md"
+    },
+    {
+      "path": "v13/docs/syntax/wardley.md",
+      "sha256": "55494e968e2d193e5dc38beb6c677eefd039f115f701853d30e66b97f22f5c74",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/wardley.md"
+    },
+    {
+      "path": "v13/docs/syntax/xychart.md",
+      "sha256": "76f4643557c9da7acbc639da25a9acc1794dc79110a216c174d264bfa020c101",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/syntax/xychart.md"
+    },
+    {
+      "path": "LICENSE",
+      "sha256": "ec9fb67dcb25eccc416ed56e1aab819222c805a2a4bfe4cb19e7556bf2ffde80",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/LICENSE"
+    },
+    {
+      "path": "v13/docs/format-matrix.md",
+      "sha256": "40f7688adaae0a48eb123a2ccd325e2494b8168817f84f3223bc128fdc9ccc82",
+      "url": "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/v13/docs/format-matrix.md"
+    }
+  ]
+}

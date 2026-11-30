@@ -1,0 +1,80 @@
+[
+  {
+    "name": "thematic break and front matter stay Markdown, never settings",
+    "input": "---\nprofile: technical\n---\n",
+    "commonmark": "<hr>\n<h2>profile: technical</h2>\n",
+    "github": "<hr>\n<h2>profile: technical</h2>\n"
+  },
+  {
+    "name": "definitions and ordinary colon prose are not enabled implicitly",
+    "input": "Term\n: definition\n\nNote: ordinary prose\n",
+    "commonmark": "<p>Term\n: definition</p>\n<p>Note: ordinary prose</p>\n",
+    "github": "<p>Term\n: definition</p>\n<p>Note: ordinary prose</p>\n"
+  },
+  {
+    "name": "colon admonitions remain visible until Technical is implemented",
+    "input": ":::note\nText\n:::\n",
+    "commonmark": "<p>:::note\nText\n:::</p>\n",
+    "github": "<p>:::note\nText\n:::</p>\n"
+  },
+  {
+    "name": "only the outer alert gets a label in GitHub-style",
+    "input": "> [!NOTE]\n> Text\n>\n> > [!WARNING]\n> > Nested\n",
+    "commonmark": "<blockquote>\n<p>[!NOTE]\nText</p>\n<blockquote>\n<p>[!WARNING]\nNested</p>\n</blockquote>\n</blockquote>\n",
+    "github": "<div class=\"markdown-alert markdown-alert-note\"><p class=\"markdown-alert-title\">Note</p>\n<p>Text</p>\n<blockquote>\n<p>[!WARNING]<br>Nested</p>\n</blockquote>\n</div>\n"
+  },
+  {
+    "name": "list continuation is not a definition list",
+    "input": "- Term\n  : definition\n",
+    "commonmark": "<ul>\n<li>Term\n: definition</li>\n</ul>\n",
+    "github": "<ul>\n<li>Term\n: definition</li>\n</ul>\n"
+  },
+  {
+    "name": "tables activate only in GitHub-style",
+    "input": "| A | B |\n| - | - |\n| 1 | 2 |\n",
+    "commonmark": "<p>| A | B |\n| - | - |\n| 1 | 2 |</p>\n",
+    "github": "<table>\n<thead>\n<tr>\n<th>A</th>\n<th>B</th>\n</tr>\n</thead>\n<tbody><tr>\n<td>1</td>\n<td>2</td>\n</tr>\n</tbody></table>\n"
+  },
+  {
+    "name": "strikethrough is profile-gated",
+    "input": "~~done~~\n",
+    "commonmark": "<p>~~done~~</p>\n",
+    "github": "<p><del>done</del></p>\n"
+  },
+  {
+    "name": "task lists become inert accessible checkboxes, not live inputs",
+    "input": "- [x] done\n- [ ] next\n",
+    "commonmark": "<ul>\n<li>[x] done</li>\n<li>[ ] next</li>\n</ul>\n",
+    "github": "<ul>\n<li><span role=\"checkbox\" aria-checked=\"true\" aria-disabled=\"true\">☑</span> done</li>\n<li><span role=\"checkbox\" aria-checked=\"false\" aria-disabled=\"true\">☐</span> next</li>\n</ul>\n"
+  },
+  {
+    "name": "autolink literals are profile-gated and become navigation intents",
+    "input": "https://example.org\n",
+    "commonmark": "<p>https://example.org</p>\n",
+    "github": "<p><a data-link=\"https://example.org\">https://example.org</a></p>\n"
+  },
+  {
+    "name": "currency and escaped math delimiters remain text",
+    "input": "Costs $5 and $10. Escaped \\$x\\$.\n",
+    "commonmark": "<p>Costs $5 and $10. Escaped $x$.</p>\n",
+    "github": "<p>Costs $5 and $10. Escaped $x$.</p>\n"
+  },
+  {
+    "name": "code spans and ordinary fences never run math or diagrams",
+    "input": "`$x$`\n\n```text\n$$y$$\nmermaid\n```\n",
+    "commonmark": "<p><code>$x$</code></p>\n<pre><code class=\"language-text\">$$y$$\nmermaid\n</code></pre>\n",
+    "github": "<p><code>$x$</code></p>\n<pre><code class=\"language-text\">$$y$$\nmermaid\n</code></pre>\n"
+  },
+  {
+    "name": "unknown language remains source",
+    "input": "```plantuml\n!include https://example.org/private\n```\n",
+    "commonmark": "<pre><code class=\"language-plantuml\">!include https://example.org/private\n</code></pre>\n",
+    "github": "<pre><code class=\"language-plantuml\">!include https://example.org/private\n</code></pre>\n"
+  },
+  {
+    "name": "duplicate heading text is preserved before presentation assigns IDs",
+    "input": "# Same\n\n# Same\n\n# Same-1\n",
+    "commonmark": "<h1>Same</h1>\n<h1>Same</h1>\n<h1>Same-1</h1>\n",
+    "github": "<h1>Same</h1>\n<h1>Same</h1>\n<h1>Same-1</h1>\n"
+  }
+]
