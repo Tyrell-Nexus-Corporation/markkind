@@ -1,0 +1,8 @@
+/* Browser-owned popup: use native colors in light, dark and forced-color modes. */
+:root { color-scheme: light dark; font: 15px/1.45 system-ui, sans-serif; }
+body { margin: 0; min-width: 17rem; background: Canvas; color: CanvasText; }
+main { padding: 1rem; }
+h1 { margin: 0; font-size: 1.1rem; }
+p { margin: .4rem 0 1rem; }
+button { box-sizing: border-box; width: 100%; padding: .5rem .75rem; font: inherit; cursor: pointer; }
+button:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }

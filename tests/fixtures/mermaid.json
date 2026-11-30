@@ -1,0 +1,9 @@
+[
+  {"name":"flowchart","source":"flowchart LR\nA[Start 日本語] --> B[Finish]"},
+  {"name":"sequence","source":"sequenceDiagram\nAlice->>Bob: Hello\nBob-->>Alice: Received"},
+  {"name":"class","source":"classDiagram\nAnimal <|-- Duck\nAnimal : +eat()"},
+  {"name":"state","source":"stateDiagram-v2\n[*] --> Ready\nReady --> [*]"},
+  {"name":"entity relationship","source":"erDiagram\nCUSTOMER ||--o{ ORDER : places"},
+  {"name":"pie","source":"pie title Fruit\n\"Apple\" : 3\n\"Pear\" : 2"},
+  {"name":"gantt","source":"gantt\ntitle Work\ndateFormat YYYY-MM-DD\nsection Plan\nTask :2026-01-01, 1d"}
+]

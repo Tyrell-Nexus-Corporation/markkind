@@ -1,0 +1,4 @@
+# Trailing spaces are semantic Markdown hard-break fixtures and pinned upstream data.
+tests/fixtures/r5c-definition-alerts.md whitespace=-blank-at-eol
+tests/fixtures/r5c-definition-compatibility.md whitespace=-blank-at-eol
+tests/fixtures/upstream/cmark-gfm-0.29.0.gfm.13.txt whitespace=-blank-at-eol

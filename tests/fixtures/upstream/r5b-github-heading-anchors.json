@@ -1,0 +1,42 @@
+{
+  "blobURL": "https://github.com/derlin/bitdowntoc/blob/78f8faf0e26309936dcc211a87b50d9cbaa4d70c/src/jvmTest/resources/input.md",
+  "rawSHA256": "51679f0e1f682bcd835812868cccb1353094216759de7dccdc978bcef49163a6",
+  "contentsURL": "https://api.github.com/repos/derlin/bitdowntoc/contents/src/jvmTest/resources/input.md?ref=78f8faf0e26309936dcc211a87b50d9cbaa4d70c",
+  "accept": "application/vnd.github.html+json",
+  "apiVersion": "2022-11-28",
+  "responseSHA256": "4ebf02f6957531a0ee7f343fb89e1be1fec49e8f6ee4e3095ee234ef9fe1f8f6",
+  "date": "Sun, 22 Nov 2026 06:31:42 GMT",
+  "requestId": "180D:16209E:EFAC84:1934E01:6B028C4E",
+  "headings": [
+    {
+      "level": 1,
+      "text": "A heading   with   spaces",
+      "anchorId": "user-content-a-heading---with---spaces",
+      "href": "#a-heading---with---spaces"
+    },
+    {
+      "level": 4,
+      "text": "dès la matinée, ça gït",
+      "anchorId": "user-content-dès-la-matinée-ça-gït",
+      "href": "#dès-la-matinée-ça-gït"
+    },
+    {
+      "level": 1,
+      "text": "this is a duplicate",
+      "anchorId": "user-content-this-is-a-duplicate",
+      "href": "#this-is-a-duplicate"
+    },
+    {
+      "level": 1,
+      "text": "this is a duplicate",
+      "anchorId": "user-content-this-is-a-duplicate-1",
+      "href": "#this-is-a-duplicate-1"
+    },
+    {
+      "level": 1,
+      "text": "this is   a duplicate",
+      "anchorId": "user-content-this-is---a-duplicate",
+      "href": "#this-is---a-duplicate"
+    }
+  ]
+}

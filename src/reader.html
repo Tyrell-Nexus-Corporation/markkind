@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Markkind</title><link rel="stylesheet" href="reader.css"></head><body>
+<header>
+  <div class="brand">▤ Markkind <span class="badge">Local alpha</span></div>
+  <nav aria-label="Reader controls">
+    <label class="file-picker">Open file <input id="file" type="file" aria-label="Open one UTF-8 text snapshot with any filename"></label>
+    <button id="refresh">Refresh</button><button id="raw-toggle" aria-pressed="false">Raw source</button>
+    <div id="theme-editor"></div>
+    <label>Profile <select id="profile"><option value="github">GitHub-style (partial)</option><option value="commonmark">CommonMark (partial)</option><option value="technical">Technical (partial)</option></select></label>
+    <button id="cancel">Cancel</button><button id="close">Close document</button>
+  </nav>
+</header>
+<section class="source-bar" aria-label="Document status"><strong id="document-name">Open a Markdown source tab with the extension action, or choose a file.</strong><p id="status" role="status" aria-live="polite">Starting sandbox…</p><p id="reload-status"></p><button id="pause" hidden>Pause live reload</button><button id="apply-update" hidden>Update available. Show latest</button></section>
+<details class="panel"><summary>Web preview settings</summary>
+<p>Press <kbd>Alt+Shift+M</kbd> on a displayed raw web file to preview this tab once. If the preview cannot open, click the <strong>!</strong> on Markkind’s toolbar icon and choose <strong>Open this document in the separate reader</strong>. <kbd>Alt+Shift+K</kbd> also opens the separate reader.</p>
+<p>Use the toolbar button for same-tab preview on the sites you choose below. Each new document still requires your click. Browser access covers all ports; the site rule matches the exact origin. Removing a site rule leaves shared browser access unchanged. Images are never approved by a site rule.</p>
+<label>Site origin <input type="url" autocomplete="off" id="preview-site" placeholder="https://example.org"></label> <button id="preview-add">Enable for this site</button><ul id="preview-sites"></ul>
+<p>All-sites mode requests browser access to <strong>every HTTP and HTTPS site</strong>, including signed-in sites. It changes the toolbar action everywhere, but never reads on navigation. Turning it off also requests removal of that broad browser permission.</p>
+<button id="preview-all">Enable for all HTTP(S) sites</button><button id="preview-all-off" hidden>Turn off all-sites preview</button>
+<p id="preview-status" role="status"></p></details>
+<details class="panel" id="resource-panel"><summary>Resources <span id="resource-count"></span></summary><p>Every referenced resource starts blocked, including same-origin images. Approvals last for this document session only. Network requests are anonymous; authenticated assets are not supported. PNG is the only supported external image format.</p><button id="revoke">Revoke all resources</button><div id="resources"></div></details>
+<section class="panel" id="navigation" hidden aria-label="Confirm document link"><p id="link-target"></p><a id="confirm-link" target="_blank" rel="noopener noreferrer">Open link in a new tab</a><button id="dismiss-link">Dismiss</button></section>
+<main class="reading-surface"><section id="raw-panel" hidden aria-label="Raw Markdown"><pre id="raw" tabindex="0"></pre></section><iframe id="renderer" title="Markdown document" sandbox="allow-scripts" src="renderer.html"></iframe></main>
+<details class="panel" id="advanced"><summary>Source and diagnostics</summary>
+<p>Web refresh recaptures the bound source tab. Reloading or navigating that tab invalidates its authorization. Use the extension action again to reopen it. Selected files require reselection; they are not live file handles.</p>
+<p>For local URLs, enable file access in this extension’s browser settings. Firefox: about:addons → Markkind → Permissions and data → Access local files on your computer. Chrome: chrome://extensions → Markkind → Allow access to file URLs.</p>
+<label>Exact URL of an already open raw source tab <input id="source" type="url" size="60"></label><button id="open">Open source tab</button><button id="local">Read local URL now</button>
+<p>GitHub-style supports tables, task lists, strikethrough, autolinks, single-line footnotes with return links, the five top-level GitHub alerts, TeX math and all 32 pinned first-party Mermaid families within tested syntax and size limits. Unsupported diagrams show their source and a diagnostic. GeoJSON, TopoJSON and ASCII STL render locally. Technical adds bounded YAML metadata, definition lists and colon admonitions. Metadata is text, never settings or resource approval. CommonMark leaves extensions as ordinary Markdown. All profiles are partial. Bundled code highlighting works in every profile. Printing and export are not implemented.</p>
+<details id="debug"><summary>Development diagnostics</summary><button id="stall">Start pathological worker</button><button id="ping">Check controls</button><pre id="diagnostics"></pre></details>
+</details>
+<script src="reader.js"></script></body></html>

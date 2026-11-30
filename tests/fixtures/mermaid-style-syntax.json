@@ -1,0 +1,419 @@
+{
+  "engineVersion": "13.0.0-alpha.3",
+  "policyCases": [
+    {
+      "id": "policy-agentflow-click",
+      "family": "agentflow",
+      "reference": "v13/docs/syntax/agentflow.md",
+      "features": ["Click"],
+      "source": "agentflow-beta LR\nA[Start] --> B[End]\nclick A call notify()\n",
+      "expected": "fallback",
+      "labels": [],
+      "notes": "A callback is forbidden independently of ordinary bounded style support."
+    }
+  ],
+  "cases": [
+    {
+      "id": "gantt-bounded-today-marker",
+      "family": "gantt",
+      "reference": "v13/docs/syntax/gantt.md",
+      "features": ["Title", "Setting", "Task"],
+      "source": "gantt\ntitle Marker color\ndateFormat YYYY-MM-DD\ntodayMarker stroke:#2155aa,stroke-width:3px\nTask :task, __DATE_START__, 3d\n",
+      "dateWindow": true,
+      "expected": "rendered",
+      "labels": ["Marker color", "Task"],
+      "ocr": "Marker color",
+      "markerStyle": {"stroke": "#2155aa", "strokeWidth": 3},
+      "notes": "The real clock lies within the task, exercising the authored marker color and absolute width. The title supplies a legible independent OCR target; exact Task text, its painted glyphs and the marker's colored pixels remain required."
+    },
+    {
+      "id": "flowchart-bounded-style-rules",
+      "family": "flowchart",
+      "expected": "rendered",
+      "reference": "v13/docs/syntax/flowchart.md",
+      "features": [
+        "Style",
+        "ClassDef",
+        "Class",
+        "LinkStyle"
+      ],
+      "source": "flowchart LR\na[Direct] --> b[Classed] --> c[Shorthand]:::tint\nstyle a fill:#ddeeff,stroke:#123456,stroke-width:2px,color:#223344,font-size:18px\nclassDef tint fill:#ffeedd,stroke:#654321,stroke-width:3px,color:#332211,font-size:16px\nclass b tint\nlinkStyle 0 stroke:#2155aa,stroke-width:3px\n",
+      "labels": [
+        "Direct",
+        "Classed",
+        "Shorthand"
+      ],
+      "styleChecks": [
+        {
+          "label": "Direct",
+          "fill": "#ddeeff",
+          "stroke": "#123456",
+          "strokeWidth": 2,
+          "color": "#223344",
+          "fontSize": 18
+        },
+        {
+          "label": "Classed",
+          "fill": "#ffeedd",
+          "stroke": "#654321",
+          "strokeWidth": 3,
+          "color": "#332211",
+          "fontSize": 16
+        },
+        {
+          "label": "Shorthand",
+          "fill": "#ffeedd",
+          "stroke": "#654321",
+          "strokeWidth": 3,
+          "color": "#332211",
+          "fontSize": 16
+        }
+      ],
+      "notes": "Expectations come from the authored fixed colors and bounded absolute lengths, not engine output. Unknown CSS and resource-valued styles remain separate negative controls.",
+      "styledLinks": [
+        {
+          "fromLabel": "Direct",
+          "toLabel": "Classed",
+          "stroke": "#2155aa",
+          "strokeWidth": 3
+        }
+      ]
+    },
+    {
+      "id": "agentflow-bounded-style-rules",
+      "family": "agentflow",
+      "expected": "rendered",
+      "reference": "v13/docs/syntax/agentflow.md",
+      "features": [
+        "Style",
+        "ClassDef",
+        "Class",
+        "LinkStyle"
+      ],
+      "source": "agentflow-beta LR\na[Direct] --> b[Classed] --> c[Shorthand]:::tint\nstyle a fill:#ddeeff,stroke:#123456,stroke-width:2px,color:#223344,font-size:18px\nclassDef tint fill:#ffeedd,stroke:#654321,stroke-width:3px,color:#332211,font-size:16px\nclass b tint\nlinkStyle 0 stroke:#2155aa,stroke-width:3px\n",
+      "labels": [
+        "Direct",
+        "Classed",
+        "Shorthand"
+      ],
+      "styleChecks": [
+        {
+          "label": "Direct",
+          "fill": "#ddeeff",
+          "stroke": "#123456",
+          "strokeWidth": 2,
+          "color": "#223344",
+          "fontSize": 18
+        },
+        {
+          "label": "Classed",
+          "fill": "#ffeedd",
+          "stroke": "#654321",
+          "strokeWidth": 3,
+          "color": "#332211",
+          "fontSize": 16
+        },
+        {
+          "label": "Shorthand",
+          "fill": "#ffeedd",
+          "stroke": "#654321",
+          "strokeWidth": 3,
+          "color": "#332211",
+          "fontSize": 16
+        }
+      ],
+      "notes": "Expectations come from the authored fixed colors and bounded absolute lengths, not engine output. Unknown CSS and resource-valued styles remain separate negative controls.",
+      "styledLinks": [
+        {
+          "fromLabel": "Direct",
+          "toLabel": "Classed",
+          "stroke": "#2155aa",
+          "strokeWidth": 3
+        }
+      ]
+    },
+    {
+      "id": "class-bounded-style-rules",
+      "family": "class",
+      "expected": "rendered",
+      "reference": "v13/docs/syntax/class.md",
+      "features": [
+        "Style",
+        "ClassDef",
+        "CssClass"
+      ],
+      "source": "classDiagram\nclass Direct\nclass Classed\nDirect --> Classed\nstyle Direct fill:#ddeeff,stroke:#123456,stroke-width:2px,color:#223344,font-size:18px\nclassDef tint fill:#ffeedd,stroke:#654321,stroke-width:3px,color:#332211,font-size:16px\ncssClass \"Classed\" tint\n",
+      "labels": [
+        "Direct",
+        "Classed"
+      ],
+      "styleChecks": [
+        {
+          "label": "Direct",
+          "fill": "#ddeeff",
+          "stroke": "#123456",
+          "strokeWidth": 2,
+          "color": "#223344",
+          "fontSize": 18
+        },
+        {
+          "label": "Classed",
+          "fill": "#ffeedd",
+          "stroke": "#654321",
+          "strokeWidth": 3,
+          "color": "#332211",
+          "fontSize": 16
+        }
+      ],
+      "notes": "Expectations come from the authored fixed colors and bounded absolute lengths, not engine output. Unknown CSS and resource-valued styles remain separate negative controls."
+    },
+    {
+      "id": "state-bounded-style-rules",
+      "family": "state",
+      "expected": "rendered",
+      "reference": "v13/docs/syntax/state.md",
+      "features": [
+        "Style",
+        "ClassDef",
+        "Class"
+      ],
+      "source": "stateDiagram-v2\nDirect --> Classed\nstyle Direct fill:#ddeeff,stroke:#123456,stroke-width:2px,color:#223344,font-size:18px\nclassDef tint fill:#ffeedd,stroke:#654321,stroke-width:3px,color:#332211,font-size:16px\nclass Classed tint\n",
+      "labels": [
+        "Direct",
+        "Classed"
+      ],
+      "styleChecks": [
+        {
+          "label": "Direct",
+          "fill": "#ddeeff",
+          "stroke": "#123456",
+          "strokeWidth": 2,
+          "color": "#223344",
+          "fontSize": 18
+        },
+        {
+          "label": "Classed",
+          "fill": "#ffeedd",
+          "stroke": "#654321",
+          "strokeWidth": 3,
+          "color": "#332211",
+          "fontSize": 16
+        }
+      ],
+      "notes": "Expectations come from the authored fixed colors and bounded absolute lengths, not engine output. Unknown CSS and resource-valued styles remain separate negative controls."
+    },
+    {
+      "id": "er-bounded-style-rules",
+      "family": "er",
+      "expected": "rendered",
+      "reference": "v13/docs/syntax/er.md",
+      "features": [
+        "Style",
+        "ClassDef",
+        "Class"
+      ],
+      "source": "erDiagram\nDirect ||--|| Classed : relates\nstyle Direct fill:#ddeeff,stroke:#123456,stroke-width:2px,color:#223344,font-size:18px\nclassDef tint fill:#ffeedd,stroke:#654321,stroke-width:3px,color:#332211,font-size:16px\nclass Classed tint\n",
+      "labels": [
+        "Direct",
+        "Classed"
+      ],
+      "styleChecks": [
+        {
+          "label": "Direct",
+          "fill": "#ddeeff",
+          "stroke": "#123456",
+          "strokeWidth": 2,
+          "color": "#223344",
+          "fontSize": 18
+        },
+        {
+          "label": "Classed",
+          "fill": "#ffeedd",
+          "stroke": "#654321",
+          "strokeWidth": 3,
+          "color": "#332211",
+          "fontSize": 16
+        }
+      ],
+      "notes": "Expectations come from the authored fixed colors and bounded absolute lengths, not engine output. Unknown CSS and resource-valued styles remain separate negative controls."
+    },
+    {
+      "id": "requirement-bounded-style-rules",
+      "family": "requirement",
+      "expected": "rendered",
+      "reference": "v13/docs/syntax/requirement.md",
+      "features": [
+        "Style",
+        "ClassDef",
+        "Class",
+        "Shorthand"
+      ],
+      "source": "requirementDiagram\nrequirement Direct {\nid: 1\ntext: Direct requirement\nrisk: low\nverifymethod: test\n}\nelement Classed {\ntype: service\ndocref: Local\n}\nelement Shorthand {\ntype: worker\ndocref: Local\n}\nstyle Direct fill:#ddeeff,stroke:#123456,stroke-width:2px,color:#223344,font-size:18px\nclassDef tint fill:#ffeedd,stroke:#654321,stroke-width:3px,color:#332211,font-size:16px\nclass Classed tint\nShorthand:::tint\n",
+      "labels": [
+        "Direct",
+        "Classed",
+        "Shorthand"
+      ],
+      "styleChecks": [
+        {
+          "label": "Direct",
+          "fill": "#ddeeff",
+          "stroke": "#123456",
+          "strokeWidth": 2,
+          "color": "#223344",
+          "fontSize": 18
+        },
+        {
+          "label": "Classed",
+          "fill": "#ffeedd",
+          "stroke": "#654321",
+          "strokeWidth": 3,
+          "color": "#332211",
+          "fontSize": 16
+        },
+        {
+          "label": "Shorthand",
+          "fill": "#ffeedd",
+          "stroke": "#654321",
+          "strokeWidth": 3,
+          "color": "#332211",
+          "fontSize": 16
+        }
+      ],
+      "notes": "Expectations come from the authored fixed colors and bounded absolute lengths, not engine output. Unknown CSS and resource-valued styles remain separate negative controls."
+    },
+    {
+      "id": "block-bounded-style-rules",
+      "family": "block",
+      "expected": "rendered",
+      "reference": "v13/docs/syntax/block.md",
+      "features": [
+        "Style",
+        "ClassDef",
+        "Class"
+      ],
+      "source": "block-beta\ncolumns 2\na[\"Direct\"] b[\"Classed\"]\nstyle a fill:#ddeeff,stroke:#123456,stroke-width:2px,color:#223344,font-size:18px\nclassDef tint fill:#ffeedd,stroke:#654321,stroke-width:3px,color:#332211,font-size:16px\nclass b tint\n",
+      "labels": [
+        "Direct",
+        "Classed"
+      ],
+      "styleChecks": [
+        {
+          "label": "Direct",
+          "fill": "#ddeeff",
+          "stroke": "#123456",
+          "strokeWidth": 2,
+          "color": "#223344",
+          "fontSize": 18
+        },
+        {
+          "label": "Classed",
+          "fill": "#ffeedd",
+          "stroke": "#654321",
+          "strokeWidth": 3,
+          "color": "#332211",
+          "fontSize": 16
+        }
+      ],
+      "notes": "Expectations come from the authored fixed colors and bounded absolute lengths, not engine output. Unknown CSS and resource-valued styles remain separate negative controls."
+    },
+    {
+      "id": "usecase-bounded-style-rules",
+      "family": "usecase",
+      "expected": "rendered",
+      "reference": "v13/docs/syntax/usecase.md",
+      "features": [
+        "Style",
+        "ClassDef",
+        "Class"
+      ],
+      "source": "usecase-beta\nDirect(Direct) --> Classed(Classed)\nstyle Direct fill:#ddeeff,stroke:#123456,stroke-width:2px,color:#223344,font-size:18px\nclassDef tint fill:#ffeedd,stroke:#654321,stroke-width:3px,color:#332211,font-size:16px\nclass Classed tint\n",
+      "labels": [
+        "Direct",
+        "Classed"
+      ],
+      "styleChecks": [
+        {
+          "label": "Direct",
+          "fill": "#ddeeff",
+          "stroke": "#123456",
+          "strokeWidth": 2,
+          "color": "#223344",
+          "fontSize": 18
+        },
+        {
+          "label": "Classed",
+          "fill": "#ffeedd",
+          "stroke": "#654321",
+          "strokeWidth": 3,
+          "color": "#332211",
+          "fontSize": 16
+        }
+      ],
+      "notes": "Expectations come from the authored fixed colors and bounded absolute lengths, not engine output. Unknown CSS and resource-valued styles remain separate negative controls."
+    },
+    {
+      "id": "treemap-bounded-style-rules",
+      "family": "treemap",
+      "expected": "rendered",
+      "reference": "v13/docs/syntax/treemap.md",
+      "features": [
+        "ClassDef",
+        "Leaf"
+      ],
+      "source": "treemap\n\"Root\"\n  \"Classed\": 2:::tint\n  \"Plain\": 2\nclassDef tint fill:#ffeedd,stroke:#654321,stroke-width:3px,color:#332211,font-size:16px\n",
+      "keyRows": [
+        { "kind": "section", "depth": 0, "label": "Root", "value": 4 },
+        { "kind": "leaf", "depth": 1, "label": "Classed", "value": 2 },
+        { "kind": "leaf", "depth": 1, "label": "Plain", "value": 2 }
+      ],
+      "labels": [
+        "Classed"
+      ],
+      "styleChecks": [
+        {
+          "label": "Classed",
+          "fill": "#ffeedd",
+          "stroke": "#654321",
+          "strokeWidth": 3,
+          "color": "#332211",
+          "fontSize": 16
+        }
+      ],
+      "notes": "Expectations come from the authored fixed colors and bounded absolute lengths, not engine output. Unknown CSS and resource-valued styles remain separate negative controls."
+    },
+    {
+      "id": "c4-bounded-style-rules",
+      "family": "c4",
+      "expected": "rendered",
+      "reference": "v13/docs/syntax/c4.md",
+      "features": [
+        "Style"
+      ],
+      "source": "C4Context\nSystem(direct,\"Direct\",\"Direct system\")\nSystem(classed,\"Classed\",\"Classed system\")\nRel(direct,classed,\"connects\")\nUpdateElementStyle(direct,\"#ddeeff\",\"#223344\",\"#123456\")\nUpdateRelStyle(direct,classed,\"#2155aa\",\"#332211\")\n",
+      "labels": [
+        "Direct",
+        "Classed",
+        "connects"
+      ],
+      "styleChecks": [
+        {
+          "label": "Direct",
+          "fill": "#ddeeff",
+          "stroke": "#123456",
+          "color": "#223344"
+        }
+      ],
+      "notes": "UpdateRelStyle(from, to, textColor, lineColor) sets the relation label and line separately. Colors come from the source and the pinned parser's documented argument order, not rendered output.",
+      "styledLinks": [
+        {
+          "fromLabel": "Direct",
+          "toLabel": "Classed",
+          "stroke": "#332211",
+          "label": "connects",
+          "color": "#2155aa"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+# Changelog
+
+## 0.1.0-rc.1 — developer preview
+
+### Added
+
+- Local files and raw web documents in direct preview or a separate reader, with explicit source and resource access.
+- Light and Dark palettes, custom colors, raw source, heading destinations, keyboard table of contents, and selection-aware local reload.
+- Three partial Markdown profiles, bundled syntax highlighting, TeX-to-MathML, bounded first-party Mermaid family support, GeoJSON, TopoJSON, and ASCII STL.
+- Release-labeled browser packages, manifest icons, exact archive identities, reproducible build instructions, and local install/update verification.
+
+### Changed
+
+- Release packaging uses fresh output directories, so stale development files cannot enter an archive.
+- Release manifests target Chrome 158 and Firefox 160 or newer. Compatibility evidence remains limited to the tested desktop versions and platform.
+
+### Fixed
+
+- Reader diagnostics now describe the implemented diagram families and highlighting rather than the earlier alpha subset.
+- Two OCR regression fixtures resolve correctly from source directories containing spaces.
+
+This preview provides manual Chrome installation and temporary Firefox testing. Marketplace listings and Mozilla signing remain pending. The browser manifests use numeric version `0.1.0`.

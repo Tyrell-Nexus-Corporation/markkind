@@ -1,0 +1,175 @@
+{
+  "resolvedCommit": "beaa8010fc218d7db123ec4084ca987964acf9c2",
+  "fixtures": [
+    {
+      "id": "dom-free-unicode",
+      "family": "flowchart / worker",
+      "title": "DOM-free deterministic Unicode baseline",
+      "source": "---\ndescription: accents, right-to-left text, emoji and entity codes in labels\n---\nflowchart LR\n  A[Ångström café naïve] --> B[مرحبا بالعالم]\n  B --> C[שלום]\n  C --> D[\"Emoji 🚀 ✅\"]\n  D --> E[\"#quot;quoted#quot; and #9829;\"]\n",
+      "upstream": [
+        "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/e2e/diagrams/flowchart/baseline/text/unicode.mmd#L1-8",
+        "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/e2e/browser/node-browser.spec.ts#L1-28",
+        "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/packages/mermaid/src/measurer.spec.ts#L85-94"
+      ],
+      "expected": "With deterministic:true, browser and Node use the table measurer and produce byte-identical SVG; preserve all Unicode/entity text and require no DOM/canvas in the worker.",
+      "pinnedApplicability": "mermaid and core/flowchart 13.0.0-alpha.3 at beaa801; directly matches fixed DOM-free worker configuration.",
+      "disposition": "RUN as a byte-for-byte cross-runtime fixture; also assert no network and inert-image presentation.",
+      "licenseAttribution": "Mermaid v13 MIT; Copyright (c) 2014-2022 Knut Sveidqvist (root LICENSE)."
+    },
+    {
+      "id": "flow-xss6",
+      "family": "flowchart / security",
+      "title": "v12 xss6 image/event-handler payload",
+      "source": "graph LR\nA(<img/src/onerror=xssAttack`1`>)",
+      "upstream": [
+        "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/packages/core/src/svg/testing/index.ts#L128-130",
+        "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/packages/conformance/src/flowchart-render.spec.ts#L190-207",
+        "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/packages/core/src/svg/security.spec.ts#L81-96"
+      ],
+      "expected": "No script/img/iframe/foreignObject/event-handler capability. Public-renderer conformance permits a SYNTAX result; if rendered, SVG must be well-formed and assertInert must pass. The payload may survive only as text.",
+      "pinnedApplicability": "core and flowchart 13.0.0-alpha.3; exact-tag security corpus carried from v12.",
+      "disposition": "RUN as a security invariant, not a requirement that this payload must render.",
+      "licenseAttribution": "Mermaid v13 MIT; Copyright (c) 2014-2022 Knut Sveidqvist (root LICENSE)."
+    },
+    {
+      "id": "flow-7032-no-space",
+      "family": "flowchart / compatibility",
+      "title": "Issue #7032 no-space edge id, deliberately skipped at this tag",
+      "source": "flowchart TD\nA[bla]e1@--> B",
+      "upstream": [
+        "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/packages/diagram-flowchart/src/v12-specs/flow-edges.spec.ts#L165-203",
+        "https://github.com/mermaid-js/mermaid/issues/7032"
+      ],
+      "expected": "Upstream desired behavior (skipped test): one A->B edge with id e1. The exact-tag file explicitly skips the suite because the behavior postdates the v12.2.0 oracle; therefore do not claim alpha.3 supports it. Establish actual pinned outcome (expected SYNTAX from the tag comment) before classifying.",
+      "pinnedApplicability": "flowchart 13.0.0-alpha.3; known compatibility gap, not a passing upstream regression test.",
+      "disposition": "DOCUMENT/RUN as a known-gap probe. A syntax rejection is not a regression against this pinned oracle; successful e1 parsing would be an extension.",
+      "licenseAttribution": "Mermaid v13 MIT; Copyright (c) 2014-2022 Knut Sveidqvist (root LICENSE)."
+    },
+    {
+      "id": "sequence-wrap",
+      "family": "sequence / semantics",
+      "title": "Explicit wrap prefix is semantic, not label text",
+      "source": "sequenceDiagram\nA->>B:wrap: x",
+      "upstream": [
+        "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/packages/diagram-sequence/src/parser/parse.spec.ts#L11-14",
+        "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/packages/diagram-sequence/src/parser/parse.spec.ts#L30-37"
+      ],
+      "expected": "First message has text exactly x and wrap:true; the wrap: prefix is not included in the message text.",
+      "pinnedApplicability": "sequence 13.0.0-alpha.3; exact-tag v12-conversion test.",
+      "disposition": "RUN parser/model assertion and confirm the displayed message remains x.",
+      "licenseAttribution": "Mermaid v13 MIT; Copyright (c) 2014-2022 Knut Sveidqvist (root LICENSE)."
+    },
+    {
+      "id": "sequence-ghsa-7rqq",
+      "family": "sequence / advisory negative control",
+      "title": "GHSA-7rqq-prvp-x9jh / CVE-2025-54881 PoC",
+      "source": "sequenceDiagram\r\n    participant A as Alice<img src=\"x\" onerror=\"document.write(`xss on ${document.domain}`)\">$$\\\\text{Alice}$$\r\n    A->>John: Hello John, how are you?\r\n    Alice-)John: See you later!\r\n",
+      "upstream": [
+        "https://github.com/mermaid-js/mermaid/security/advisories/GHSA-7rqq-prvp-x9jh",
+        "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/packages/plugin-math/src/index.ts#L1-10"
+      ],
+      "expected": "Negative control only: no onerror execution, document.write, fetch of x, or active HTML. Any SVG produced by the fixed pipeline must remain inert; a parse/unsupported-math failure is acceptable for this security check.",
+      "pinnedApplicability": "Advisory lists >=11.0.0-alpha.1 <11.10.0 and >=10.9.0-rc.1 <10.9.4, not 13.0.0-alpha.3. Fixed plugins exclude @mermaid-js/plugin-math, and v13 does not contain calculateMathMLDimensions.",
+      "disposition": "RUN as a negative security control; do not describe the pin as patched by 11.10.0 or infer absence of other vulnerabilities.",
+      "licenseAttribution": "Mermaid project GHSA PoC; reporter fourcube (GHSA credits). Mermaid project code/fixtures are MIT."
+    },
+    {
+      "id": "class-generic-namespace",
+      "family": "class / semantics",
+      "title": "Generic class inside a dotted namespace",
+      "source": "classDiagram\n    namespace Company.Project.Module {\n        class GenericClass~T~ {\n            +addItem(item: T)\n            +getItem() T\n        }\n    }",
+      "upstream": [
+        "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/packages/diagram-class/src/v12-specs/classDiagram.spec.ts#L55-70"
+      ],
+      "expected": "Parses as GenericClass with type T; method display text is exactly +addItem(item: T) and +getItem() : T. SVG text must escape angle brackets rather than create markup.",
+      "pinnedApplicability": "class 13.0.0-alpha.3; exact-tag test ported from v12.",
+      "disposition": "RUN model/text assertions and inert-SVG assertion.",
+      "licenseAttribution": "Mermaid v13 MIT; Copyright (c) 2014-2022 Knut Sveidqvist (root LICENSE)."
+    },
+    {
+      "id": "state-7418-multicolon",
+      "family": "state / regression",
+      "title": "Issue #7418 multiple colons in transition text",
+      "source": "stateDiagram-v2\n        A --> B : info: key: value",
+      "upstream": [
+        "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/packages/diagram-state/src/v12-specs/state-parser.spec.ts#L168-189",
+        "https://github.com/mermaid-js/mermaid/issues/7418"
+      ],
+      "expected": "One A->B relationship; relationTitle is exactly info: key: value, with no parse error.",
+      "pinnedApplicability": "state 13.0.0-alpha.3; exact-tag regression test for the original v12 report.",
+      "disposition": "RUN parser and visible-label assertion.",
+      "licenseAttribution": "Mermaid v13 MIT; Copyright (c) 2014-2022 Knut Sveidqvist (root LICENSE)."
+    },
+    {
+      "id": "er-7472-numeric-rhs",
+      "family": "er / regression",
+      "title": "Issue #7472 numeric entity after cardinality alias 1",
+      "source": "erDiagram\na many to 1 1: label",
+      "upstream": [
+        "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/packages/diagram-er/src/v12-specs/erDiagram.spec.ts#L864-887",
+        "https://github.com/mermaid-js/mermaid/issues/7472"
+      ],
+      "expected": "Entities a and 1, one identifying relationship; cardA ONLY_ONE and cardB ZERO_OR_MORE. No lexer ambiguity/prefix splitting.",
+      "pinnedApplicability": "er 13.0.0-alpha.3; exact-tag regression test. The issue also records later left-side follow-up fixes outside this fixture, so do not broaden its claim.",
+      "disposition": "RUN model cardinalities/entities and rendered label.",
+      "licenseAttribution": "Mermaid v13 MIT; Copyright (c) 2014-2022 Knut Sveidqvist (root LICENSE)."
+    },
+    {
+      "id": "pie-negative-recovery",
+      "family": "pie / malformed input",
+      "title": "Negative slices produce bounded diagnostics and no negative geometry",
+      "source": "pie\n\"dogs\" : -60.67\n\"cats\": 2\n\"rats\": -1",
+      "upstream": [
+        "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/packages/diagram-pie/src/parser/parse.spec.ts#L129-143",
+        "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/packages/mermaid/src/api.ts#L435-439"
+      ],
+      "expected": "Parser model keeps only cats. Diagnostics are two PIE_NEGATIVE_VALUE errors naming dogs -60.67 and rats -1. Public API throws on error diagnostics; it must not emit partial/negative/NaN SVG.",
+      "pinnedApplicability": "pie 13.0.0-alpha.3; exact-tag recovery test plus public-API error gate.",
+      "disposition": "RUN parser-level recovery assertion and public-render rejection assertion.",
+      "licenseAttribution": "Mermaid v13 MIT; Copyright (c) 2014-2022 Knut Sveidqvist (root LICENSE)."
+    },
+    {
+      "id": "gantt-6270-excludes",
+      "family": "gantt / regression",
+      "title": "Issue #6270 concatenated excludes across comments",
+      "source": "gantt\ndateFormat DD-MM-YYYY\nexcludes weekends\n%% week 7 is winter break\nexcludes 10-02-2025 11-02-2025 12-02-2025\n%% workers holiday 1 maj\nexcludes 01-05-2025",
+      "upstream": [
+        "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/packages/diagram-gantt/src/v12-specs/gantt.spec.ts#L48-67",
+        "https://github.com/mermaid-js/mermaid/issues/6270"
+      ],
+      "expected": "Exact excludes array: weekends, 10-02-2025, 11-02-2025, 12-02-2025, 01-05-2025. Comment lines neither drop nor duplicate exclusions.",
+      "pinnedApplicability": "gantt 13.0.0-alpha.2 with peer core 13.0.0-alpha.3; exact-tag ported regression test.",
+      "disposition": "RUN parser/schedule assertion; include a task if a rendering check needs visible schedule effects, but keep this original fixture as the parser oracle.",
+      "licenseAttribution": "Mermaid v13 MIT; Copyright (c) 2014-2022 Knut Sveidqvist (root LICENSE)."
+    },
+    {
+      "id": "gantt-layout-work-100y",
+      "family": "gantt / resource bound",
+      "title": "100-year excluded-day walk",
+      "source": "gantt\ndateFormat YYYY-MM-DD\nexcludes 1999-01-01\na :a, 2000-01-01, 100y\n",
+      "upstream": [
+        "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/packages/mermaid/src/limits.spec.ts#L140-158",
+        "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/packages/core/src/limits/index.ts#L30-44"
+      ],
+      "expected": "Upstream records 36,525 steps. maxLayoutWork:10000 must produce LIMIT/maxLayoutWork; default 1,500,000 renders. Under Markkind maxLayoutWork:100000 it should render, not be misclassified as over-limit. The front-matter 1e12 variant must not raise the integrator limit.",
+      "pinnedApplicability": "gantt 13.0.0-alpha.2 and core/mermaid 13.0.0-alpha.3; directly applicable to the configured 100000 cap.",
+      "disposition": "RUN two-limit probe (10000 rejects, 100000 succeeds) and the original front-matter override variant.",
+      "licenseAttribution": "Mermaid v13 MIT; Copyright (c) 2014-2022 Knut Sveidqvist (root LICENSE)."
+    },
+    {
+      "id": "dompurify-5904-control",
+      "family": "flowchart / shipped-dependency control",
+      "title": "DOMPurify 3.1.7 empty-foreignObject regression fixture",
+      "source": "graph TD;\r\n    A-->B;\r\n    A-->C;\r\n    B-->D;\r\n    C-->D;\r\n",
+      "upstream": [
+        "https://github.com/mermaid-js/mermaid/issues/5904",
+        "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/packages/core/schema/config.schema.yaml#L1234-1243",
+        "https://github.com/mermaid-js/mermaid-v13/blob/beaa8010fc218d7db123ec4084ca987964acf9c2/packages/core/package.json#L1-106"
+      ],
+      "expected": "All A/B/C/D labels remain visible. In the pinned v13 path labels are SVG text, not DOMPurify-processed foreignObject content; output remains inert.",
+      "pinnedApplicability": "Original report covers Mermaid 10.x/11.x with DOMPurify 3.1.7. Inspection of all nine published tarballs found no runtime dependencies in core or the seven plugins (only peer core@13.0.0-alpha.3), so this is a non-applicable-history control, not evidence of a v13 defect.",
+      "disposition": "RUN as a label-preservation control and verify the actual bundle does not accidentally include v12/DOMPurify; do not claim vulnerability absence from the closed issue alone.",
+      "licenseAttribution": "Mermaid project issue #5904 fixture, author slorber; Mermaid project code is MIT."
+    }
+  ]
+}

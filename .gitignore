@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.output/
+coverage/
+test-results/
+playwright-report/
+.hermes/
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+*.crx
+*.xpi

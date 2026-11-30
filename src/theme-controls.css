@@ -1,0 +1,12 @@
+/* Packaged styles for trusted controls, mounted outside the document renderer. */
+#markkind-preview { position:fixed; inset:0; display:none; flex-direction:column; background:var(--paper); color:var(--ink); font:15px/1.5 system-ui,sans-serif }
+#markkind-preview header { display:flex; align-items:center; flex-wrap:wrap; gap:.6rem 1rem; padding:.55rem 1rem; border-bottom:1px solid var(--line) }
+#markkind-preview header > span { color:var(--muted); font-size:.86em }
+#markkind-preview :is(button,select), .theme-controls summary { cursor:pointer; font:inherit; color:var(--ink); background:var(--wash); border:1px solid var(--edge); border-radius:.4rem; padding:.35em .65em }
+#markkind-preview :focus-visible { outline:3px solid var(--accent); outline-offset:3px }
+.theme-controls { display:inline-flex; align-items:center; gap:.45rem }
+.theme-fields { position:absolute; z-index:1; left:50%; transform:translateX(-50%); margin-top:.4rem; display:grid; gap:.65rem; width:min(17rem,90vw); box-sizing:border-box; background:var(--paper); color:var(--ink); border:1px solid var(--edge); border-radius:.5rem; padding:1rem; box-shadow:0 .5rem 1.5rem #0002 }
+.theme-fields label { display:flex; align-items:center; justify-content:space-between; gap:.5rem }
+.theme-fields small { color:var(--muted) }
+.theme-fields input { width:3rem; height:1.8rem; padding:2px; background:var(--wash); border:1px solid var(--edge); border-radius:.3rem; cursor:pointer }
+@media(min-width:650px) { .theme-controls details { position:relative } .theme-fields { left:0; transform:none } }
