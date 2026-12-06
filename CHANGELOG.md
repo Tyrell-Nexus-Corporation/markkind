@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- A GitHub citation for the developer preview, with creator and publisher credited separately.
+
 ## 0.1.0-rc.1 — developer preview
 
 ### Added
