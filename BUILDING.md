@@ -65,4 +65,4 @@ Reports and whole-display PNGs are retained in `test-results/`, including failed
 
 ## CI status
 
-GitHub Actions runs strict typechecks, release builds and dependency auditing, plus Semgrep Community Edition. The workflows use read-only repository access and no publication credentials. See the [Actions page](https://github.com/Tyrell-Nexus-Corporation/markkind/actions) for results on a specific commit. These hosted checks do not replace the installed Chrome and Firefox release matrix; unit and display checks require the native prerequisites above.
+GitHub Actions runs strict typechecks, release builds and dependency auditing, plus Opengrep. The workflows use read-only repository access and no publication credentials. See the [Actions page](https://github.com/Tyrell-Nexus-Corporation/markkind/actions) for results on a specific commit. These hosted checks do not replace the installed Chrome and Firefox release matrix; unit and display checks require the native prerequisites above.
