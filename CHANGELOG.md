@@ -16,6 +16,7 @@
 
 ### Fixed
 
+- Update DOMPurify to 3.5.1 (GHSA-hrxw-jjj6-2g2j, a `SAFE_FOR_TEMPLATES` bypass) and minimatch to 11.0.12 (GHSA-3924-r96c-gp9w). `npm audit` reports no known vulnerabilities.
 - Reader diagnostics now describe the implemented diagram families and highlighting rather than the earlier alpha subset.
 - Two OCR regression fixtures resolve correctly from source directories containing spaces.
 
