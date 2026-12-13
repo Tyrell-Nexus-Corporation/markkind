@@ -62,6 +62,8 @@ function present(value: Presentation): void {
       ALLOWED_ATTR: ['xmlns','display','mathvariant','displaystyle','scriptlevel','accent','accentunder','stretchy','fence','separator','lspace','rspace','symmetric','maxsize','minsize','columnalign','rowalign','columnspacing','rowspacing','linethickness','notation','width','height','depth'],
       ALLOW_DATA_ATTR: false, ALLOW_ARIA_ATTR: false, RETURN_DOM_FRAGMENT: true
     });
+    // A null fragment means the sanitizer could not parse the MathML; the slot keeps its fallback.
+    if (!fragment) continue;
     // Bound authored dimensions before native layout; no CSS, URI, or foreign-content attributes survive.
     for (const node of fragment.querySelectorAll('*')) {
       for (const name of ['lspace','rspace','maxsize','minsize','columnspacing','rowspacing','linethickness','width','height','depth']) {
@@ -250,6 +252,8 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
         ADD_ATTR: (name, tag) => (name === 'start' && tag === 'ol') || (name === 'data-footnote' && (tag === 'li' || tag === 'a')),
         RETURN_DOM_FRAGMENT: true
       });
+      // A null fragment means the sanitizer could not parse the document. Show nothing and report the failure.
+      if (!fragment) { stop(); port?.postMessage({ kind: 'error', stamp }); return; }
       const presentation = { fragment, refs: value.refs, math: value.math, mermaid: value.mermaid, geojson: value.geojson, topojson: value.topojson, stl: value.stl, images, base, profile, stamp };
       const slots = codeSlots(fragment);
       finishHighlights = highlights => {
