@@ -11,6 +11,7 @@
 
 ### Changed
 
+- Replace the Semgrep CI scan with Opengrep 2.1.0, pinned by release and checksum. Rules, pull-request baseline and failure behaviour are unchanged.
 - Release packaging uses fresh output directories, so stale development files cannot enter an archive.
 - Release manifests target Chrome 158 and Firefox 160 or newer. Compatibility evidence remains limited to the tested desktop versions and platform.
 
