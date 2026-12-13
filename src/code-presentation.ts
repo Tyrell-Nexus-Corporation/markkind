@@ -31,7 +31,8 @@ export function applyHighlights(slots: CodeSlot[], value: unknown): void {
     const fragment = DOMPurify.sanitize(html, {
       ALLOWED_TAGS: ['span'], ALLOWED_ATTR: ['class'], ALLOW_DATA_ATTR: false, ALLOW_ARIA_ATTR: false, RETURN_DOM_FRAGMENT: true
     });
-    if (fragment.textContent !== slot.source.text || fragment.querySelectorAll('*').length > 4096) continue;
+    // A null fragment means the sanitizer could not parse the input; the code stays plain text.
+    if (!fragment || fragment.textContent !== slot.source.text || fragment.querySelectorAll('*').length > 4096) continue;
     for (const span of fragment.querySelectorAll('span')) {
       const color = [...span.classList].map(name => scopes.get(name.replace(/^hljs-/, ''))).find(Boolean);
       if (color) span.className = 'syntax-' + color;
