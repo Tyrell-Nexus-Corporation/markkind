@@ -128,7 +128,7 @@ export function sanitizeDiagram(value: string): DiagramImage {
   root.setAttribute('font-family', 'system-ui, sans-serif');
   // DOMPurify normalizes config arrays in place; preserve XML's case-sensitive viewBox rule.
   const fragment = DOMPurify.sanitize(root, { ALLOWED_TAGS: [...tags], ALLOWED_ATTR: [...attributes], ALLOW_DATA_ATTR: false, ALLOW_ARIA_ATTR: false, RETURN_DOM_FRAGMENT: true });
-  const safe = fragment.querySelector('svg');
+  const safe = fragment?.querySelector('svg');
   if (!safe || safe.namespaceURI !== SVG) throw new Error('SVG sanitization failed');
   return { src: 'data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(safe)), width, height, description };
 }
