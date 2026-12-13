@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- A `CITATION.cff` for the developer preview. It records Will Bohn as author and Tyrell Nexus Corporation as publisher. GitHub's "Cite this repository" box shows the author only, because it does not print a publisher for software.
+
 ## 0.1.0-rc.1 — developer preview
 
 ### Added
