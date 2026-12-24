@@ -4,7 +4,17 @@
 
 ### Added
 
+- The **Technical** profile renders static `d2` code fences in both reading views. The bundled D2 0.5.0 engine runs offline, produces a light and a dark image, and keeps the source in a disclosure. Imports, icons, links, animation, multiple boards, authored configuration, and anything over the limits keep the source visible. GitHub-style and CommonMark still show the code. D2 is not in the `v0.1.0-rc.1` packages.
 - A `CITATION.cff` for the developer preview. It records Will Bohn as author and Tyrell Nexus Corporation as publisher. GitHub's "Cite this repository" box shows the author only, because it does not print a publisher for software.
+
+### Changed
+
+- D2 runs as WebAssembly, so the isolated renderer's content security policy now includes `'wasm-unsafe-eval'`. JavaScript `eval`, network access, and extension APIs stay blocked in the renderer and its workers.
+- Each browser package grows from about 2.1 MB to 7.0 MB, because the D2 engine ships inside it.
+
+### Fixed
+
+- Update the test-only `parse5` dependency to 8.1.1 (GHSA-wp8c-jm64-5g84, denial of service). It is not part of the browser packages.
 
 ## 0.1.0-rc.1 — developer preview
 

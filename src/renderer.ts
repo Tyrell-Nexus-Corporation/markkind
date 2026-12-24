@@ -5,7 +5,8 @@ import { isProfile, isRecord, isStamp, sameStamp, resourceURL, type Profile, typ
 import { headingIds } from './headings';
 import { tableOfContents } from './table-of-contents';
 import type { MathResult } from './math';
-import { isMermaidResults, type MermaidResult } from './diagram-policy';
+import { isD2Results, isMermaidResults, type D2Result, type MermaidResult } from './diagram-policy';
+import { sanitizeD2 } from './d2-svg';
 import { treemapKeyTable } from './treemap-key';
 import { railroadKeyTable } from './railroad-key';
 import { isGeoJSONResults, type GeoJSONResult } from './geojson-policy';
@@ -26,7 +27,7 @@ const surface = output;
 const contents = document.getElementById('reader:contents');
 if (!(contents instanceof HTMLDetailsElement)) throw new Error('Missing table of contents');
 const outline = tableOfContents(contents, surface);
-type Presentation = { fragment: DocumentFragment; refs: string[]; math: MathResult[]; mermaid: MermaidResult[]; geojson: GeoJSONResult[]; topojson: GeoJSONResult[]; stl: STLResult[]; images: { url: string; data: string }[]; base: string; profile: Profile; stamp: Stamp };
+type Presentation = { fragment: DocumentFragment; refs: string[]; math: MathResult[]; mermaid: MermaidResult[]; d2: D2Result[]; geojson: GeoJSONResult[]; topojson: GeoJSONResult[]; stl: STLResult[]; images: { url: string; data: string }[]; base: string; profile: Profile; stamp: Stamp };
 let pending: Presentation | undefined;
 let meshes: STLPresentation | undefined;
 let diagrams: { node: HTMLImageElement; light: DiagramImage; dark: DiagramImage; themeKey: string }[] = [];
@@ -78,6 +79,7 @@ function present(value: Presentation): void {
   diagrams = [];
   const engines = [
     { key: 'mermaid', name: 'Mermaid', caption: 'Mermaid diagram (experimental)', source: 'Diagram source', results: value.mermaid },
+    { key: 'd2', name: 'D2', caption: 'D2 diagram', source: 'Diagram source', results: value.d2 },
     { key: 'geojson', name: 'GeoJSON', caption: 'GeoJSON coordinate overview', source: 'GeoJSON source', results: value.geojson },
     { key: 'topojson', name: 'TopoJSON', caption: 'TopoJSON coordinate overview', source: 'TopoJSON source', results: value.topojson }
   ];
@@ -92,7 +94,8 @@ function present(value: Presentation): void {
     };
     if (result.kind === 'error') { fail(result.message); continue; }
     try {
-      const light = sanitizeDiagram(result.light), dark = sanitizeDiagram(result.dark);
+      const sanitize = engine.key === 'd2' ? sanitizeD2 : sanitizeDiagram;
+      const light = sanitize(result.light), dark = sanitize(result.dark);
       const image = document.createElement('img'); image.className = engine.key === 'topojson' ? 'geojson-image topojson-image' : `${engine.key}-image`;
       image.addEventListener('error', () => {
         if (!image.isConnected) return;
@@ -105,10 +108,10 @@ function present(value: Presentation): void {
       const mermaid = engine.key === 'mermaid' ? value.mermaid[index] : undefined;
       if (mermaid?.kind === 'svg' && mermaid.notice) caption.append(' ', mermaid.notice);
       slot.replaceChildren(image, caption, details);
-      if (mermaid?.kind === 'svg') {
-        const viewport = document.createElement('div'); viewport.className = 'mermaid-viewport';
+      if (mermaid?.kind === 'svg' || engine.key === 'd2') {
+        const viewport = document.createElement('div'); viewport.className = `${engine.key}-viewport`;
         viewport.setAttribute('role', 'region');
-        viewport.setAttribute('aria-label', 'Mermaid diagram at readable size');
+        viewport.setAttribute('aria-label', `${engine.name} diagram at readable size`);
         image.replaceWith(viewport); viewport.append(image);
       }
       if (mermaid?.kind === 'svg' && mermaid.key) slot.insertBefore(treemapKeyTable(mermaid.key), details);
@@ -242,19 +245,19 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
       if (value.kind !== 'result' || typeof value.html !== 'string' || value.html.length > 8 * 1024 * 1024 || !Array.isArray(value.refs) || value.refs.length > 128 || !value.refs.every((r: unknown) => typeof r === 'string' && r.length <= 4096)) return;
       if (!Array.isArray(value.math) || value.math.length > 128 || !value.math.every((m: unknown): m is MathResult => isRecord(m) && ((m.kind === 'mathml' && typeof m.value === 'string' && m.value.length <= 65536) || (m.kind === 'error' && typeof m.message === 'string' && m.message.length <= 256)))) return;
       if (value.math.reduce((size: number, m: MathResult) => size + (m.kind === 'mathml' ? m.value.length : 0), 0) > 524288) return;
-      if (!isMermaidResults(value.mermaid)) return;
+      if (!isMermaidResults(value.mermaid) || !isD2Results(value.d2)) return;
       if (!isGeoJSONResults(value.geojson)) return;
       if (!isGeoJSONResults(value.topojson) || !isGeoJSONResults([...value.geojson, ...value.topojson])) return;
       if (!isSTLResults(value.stl)) { stop(); port?.postMessage({ kind: 'error', stamp }); return; }
       const fragment = DOMPurify.sanitize(value.html, {
         ALLOWED_TAGS: ['p','h1','h2','h3','h4','h5','h6','pre','code','em','strong','del','ul','ol','li','dl','dt','dd','blockquote','hr','br','table','thead','tbody','tr','th','td','span','img','a','div','figure','figcaption','sup','section'],
-        ALLOWED_ATTR: ['alt','data-resource','data-link','data-math','data-mermaid','data-geojson','data-topojson','data-stl','class','role','aria-checked','aria-disabled'], ALLOW_DATA_ATTR: false,
+        ALLOWED_ATTR: ['alt','data-resource','data-link','data-math','data-mermaid','data-d2','data-geojson','data-topojson','data-stl','class','role','aria-checked','aria-disabled'], ALLOW_DATA_ATTR: false,
         ADD_ATTR: (name, tag) => (name === 'start' && tag === 'ol') || (name === 'data-footnote' && (tag === 'li' || tag === 'a')),
         RETURN_DOM_FRAGMENT: true
       });
       // A null fragment means the sanitizer could not parse the document. Show nothing and report the failure.
       if (!fragment) { stop(); port?.postMessage({ kind: 'error', stamp }); return; }
-      const presentation = { fragment, refs: value.refs, math: value.math, mermaid: value.mermaid, geojson: value.geojson, topojson: value.topojson, stl: value.stl, images, base, profile, stamp };
+      const presentation = { fragment, refs: value.refs, math: value.math, mermaid: value.mermaid, d2: value.d2, geojson: value.geojson, topojson: value.topojson, stl: value.stl, images, base, profile, stamp };
       const slots = codeSlots(fragment);
       finishHighlights = highlights => {
         if (worker !== jobWorker || !current || !sameStamp(stamp, current)) return;

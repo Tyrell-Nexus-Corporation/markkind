@@ -23,7 +23,7 @@ test('engine code disclosures preserve the same exact whitespace as ordinary fen
     assert.equal(codes.length,1);
     return codes[0].childNodes.map(node=>{assert.equal(node.nodeName,'#text');return node.value;}).join('');
   };
-  for(const language of ['mermaid','geojson','topojson','stl'])for(const body of ['', '\n', 'Alpha\n', 'Alpha\n\n', 'Alpha\n\n\n', '  <tag>&amp; "\t \n\n']){
+  for(const language of ['mermaid','d2','geojson','topojson','stl'])for(const body of ['', '\n', 'Alpha\n', 'Alpha\n\n', 'Alpha\n\n\n', '  <tag>&amp; "\t \n\n']){
     const input='```'+language+'\n'+body+'```\n';
     for(const profile of ['commonmark','github','technical']){
       assert.equal(codeText(parseDocument(input,profile).html),body,JSON.stringify({language,profile,body}));
