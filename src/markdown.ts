@@ -2,7 +2,7 @@
 import { Marked, Tokenizer, type Token, type Tokens, type TokenizerAndRendererExtension } from 'marked';
 import { decodeHTMLStrict } from 'entities/decode';
 import { MAX_BYTES, type Profile } from './policy';
-import { MAX_MERMAID, MAX_MERMAID_SOURCE } from './diagram-policy';
+import { MAX_D2, MAX_D2_SOURCE, MAX_MERMAID, MAX_MERMAID_SOURCE } from './diagram-policy';
 import { MAX_GEOJSON, MAX_GEOJSON_SOURCE, MAX_GEOJSON_INPUT } from './geojson-policy';
 import { MAX_STL, MAX_STL_SOURCE, MAX_STL_INPUT } from './stl-policy';
 import { footnotes } from './footnotes';
@@ -12,7 +12,7 @@ import { definitionLists } from './definition-lists';
 import { frontMatter } from './front-matter';
 
 export type MathSource = { source: string; display: boolean };
-export type ParsedDocument = { html: string; refs: string[]; math: MathSource[]; mermaid: string[]; geojson: string[]; topojson: string[]; stl: string[] };
+export type ParsedDocument = { html: string; refs: string[]; math: MathSource[]; mermaid: string[]; d2: string[]; geojson: string[]; topojson: string[]; stl: string[] };
 export const MAX_MATH = 128;
 export const MAX_MATH_SOURCE = 8192;
 export const escapeHTML = (text: string): string => text.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] ?? c));
@@ -72,6 +72,7 @@ export function parseDocument(text: string, profile: Profile): ParsedDocument {
   const refs: string[] = [];
   const math: MathSource[] = [];
   const mermaid: string[] = [];
+  const d2: string[] = [];
   const geojson: string[] = [];
   const topojson: string[] = [];
   let geojsonInput = 0;
@@ -130,11 +131,14 @@ export function parseDocument(text: string, profile: Profile): ParsedDocument {
         return `<figure class="geojson" data-${language}="${index}"><figcaption>${name} source</figcaption>${fallback}</figure>\n`;
       }
       if (githubStyle && language === 'math') return expression(token.text, true) + '\n';
-      if (githubStyle && language === 'mermaid') {
-        const fallback = `<pre><code class="language-mermaid">${codeHTML(token.text)}</code></pre>`;
-        if (mermaid.length >= MAX_MERMAID || token.text.length > MAX_MERMAID_SOURCE) return `<figure class="engine-unavailable"><figcaption>Mermaid limit exceeded. Source retained.</figcaption>${fallback}</figure>\n`;
-        const index = mermaid.push(token.text) - 1;
-        return `<figure class="mermaid" data-mermaid="${index}"><figcaption>Mermaid source</figcaption>${fallback}</figure>\n`;
+      if ((githubStyle && language === 'mermaid') || (profile === 'technical' && language === 'd2')) {
+        const [name, sources, count, limit] = language === 'd2'
+          ? ['D2', d2, MAX_D2, MAX_D2_SOURCE] as const
+          : ['Mermaid', mermaid, MAX_MERMAID, MAX_MERMAID_SOURCE] as const;
+        const fallback = `<pre><code class="language-${language}">${codeHTML(token.text)}</code></pre>`;
+        if (sources.length >= count || token.text.length > limit) return `<figure class="engine-unavailable"><figcaption>${name} limit exceeded. Source retained.</figcaption>${fallback}</figure>\n`;
+        const index = sources.push(token.text) - 1;
+        return `<figure class="${language}" data-${language}="${index}"><figcaption>${name} source</figcaption>${fallback}</figure>\n`;
       }
       return false;
     }
@@ -183,5 +187,5 @@ export function parseDocument(text: string, profile: Profile): ParsedDocument {
   // The acquired source keeps its BOM for raw view; it is not a Markdown character.
   const html = parser.parse(text.replace(/^\uFEFF/, ''), { async: false });
   if (html.length > 8 * MAX_BYTES) throw new Error('Parsed document exceeds output limit');
-  return { html, refs, math, mermaid, geojson, topojson, stl };
+  return { html, refs, math, mermaid, d2, geojson, topojson, stl };
 }
