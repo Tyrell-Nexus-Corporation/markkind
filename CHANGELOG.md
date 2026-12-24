@@ -6,6 +6,10 @@
 
 - A `CITATION.cff` for the developer preview. It records Will Bohn as author and Tyrell Nexus Corporation as publisher. GitHub's "Cite this repository" box shows the author only, because it does not print a publisher for software.
 
+### Fixed
+
+- Update the test-only `parse5` dependency to 8.1.1 (GHSA-wp8c-jm64-5g84, denial of service). It is not part of the browser packages.
+
 ## 0.1.0-rc.1 — developer preview
 
 ### Added
