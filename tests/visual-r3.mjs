@@ -37,6 +37,7 @@ const contents = names[0] === 'r5c-table-of-contents';
 const geojson = names[0] === 'r5d-geojson';
 const topojson = names[0] === 'r5d-topojson';
 const stl = names[0] === 'r5e-ascii-stl';
+const d2 = names[0] === 'd2';
 const mermaidQualification = names[0] === 'mermaid-qualification';
 let resultRoot='test-results/visual';
 if (r4) {
@@ -53,12 +54,12 @@ if (admonitionCandidate || definitionCandidate || frontMatterCandidate) {
 if (r1 || r2) {
   assert.ok(process.env.MARKKIND_PICKER_HOME && process.env.HOME === process.env.MARKKIND_PICKER_HOME,'Use the private chooser runner');
 }
-if (r1 || r2 || readerFlows || live || r5a || footnote || alerts || anchors || relative || admonitions || definitions || frontMatter || highlighting || contents || geojson || topojson || stl || mermaidQualification) names.shift();
+if (r1 || r2 || readerFlows || live || r5a || footnote || alerts || anchors || relative || admonitions || definitions || frontMatter || highlighting || contents || geojson || topojson || stl || d2 || mermaidQualification) names.shift();
 await mkdir(resultRoot,{recursive:true});
 for (const name of names.length ? names : ['chrome','firefox']) {
   assert.ok(['chrome','firefox'].includes(name));
   const definitionSuite = compatibility ? 'R5c-definition-compatibility' : 'R5c-definition-lists';
-  const suite = mermaidQualification ? 'Mermaid-qualification' : stl ? 'R5e-ascii-stl' : topojson ? 'R5d-topojson' : geojson ? 'R5d-geojson' : contents ? 'R5c-table-of-contents' : highlighting ? 'R5c-syntax-highlighting' : frontMatter ? 'R5c-front-matter'+(frontMatterBaseline ? '-baseline' : frontMatterCandidate ? '-candidate' : '') : definitions ? definitionSuite+(definitionCandidate ? '-candidate' : '') : admonitions ? (admonitionCandidate ? 'R5c-admonitions-candidate' : 'R5c-admonitions') : r4 ? 'R4-XY' : relative ? 'R5b-relative-links-assets' : anchors ? 'R5b-heading-anchors' : alerts ? 'R5b-alerts' : footnote ? 'R5b-footnote' : r5a ? 'R5a' : r1 ? 'R1' : r2 ? 'R2' : readerFlows ? 'reader' : live ? 'public' : 'R3';
+  const suite = d2 ? 'D2' : mermaidQualification ? 'Mermaid-qualification' : stl ? 'R5e-ascii-stl' : topojson ? 'R5d-topojson' : geojson ? 'R5d-geojson' : contents ? 'R5c-table-of-contents' : highlighting ? 'R5c-syntax-highlighting' : frontMatter ? 'R5c-front-matter'+(frontMatterBaseline ? '-baseline' : frontMatterCandidate ? '-candidate' : '') : definitions ? definitionSuite+(definitionCandidate ? '-candidate' : '') : admonitions ? (admonitionCandidate ? 'R5c-admonitions-candidate' : 'R5c-admonitions') : r4 ? 'R4-XY' : relative ? 'R5b-relative-links-assets' : anchors ? 'R5b-heading-anchors' : alerts ? 'R5b-alerts' : footnote ? 'R5b-footnote' : r5a ? 'R5a' : r1 ? 'R1' : r2 ? 'R2' : readerFlows ? 'reader' : live ? 'public' : 'R3';
   const dir = await mkdtemp(`${resultRoot}/${suite==='R3'||r4?'':suite.toLowerCase()+'-'}${name}-`), f = await fixtures(readerFlows || relative || admonitions || definitions || frontMatter ? {imageWidth:64,imageHeight:32} : undefined);
   const report = {name,suite,captures:[],assertions:[]}; let s;
   function check(label, pass, detail) { report.assertions.push({label,pass,detail}); assert.ok(pass,label+' '+JSON.stringify(detail)); }
@@ -90,6 +91,12 @@ for (const name of names.length ? names : ['chrome','firefox']) {
     const downloadDir = r2 ? join(dirname(f.file),'downloads') : undefined;
     if (downloadDir) await mkdir(downloadDir);
     s=await launch(name,{downloadDir,nativeViewport:true}); report.version=await s.browser.version();
+    if (d2) {
+      report.identity=identity;
+      const {d2Visual}=await import('./visual-d2.mjs');
+      await d2Visual({name,s,f,report},{capture,check,click,key,text,hit});
+      report.passed=true; continue;
+    }
     if (mermaidQualification) {
       report.identity=identity;
       const {mermaidQualificationVisual}=await import('./visual-mermaid-qualification.mjs');

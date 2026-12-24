@@ -4,7 +4,7 @@ The candidate targets desktop Chrome 158 and Firefox 160 on Linux. Minimum-versi
 
 ## Markdown profiles
 
-All profiles are partial. GitHub-style is the default, including direct preview. CommonMark leaves extensions as ordinary Markdown or fenced code. Technical adds bounded YAML metadata, colon admonitions, and definition lists. CommonMark and GitHub-style have separate heading-ID conventions. GitHub-style includes single-line footnotes with return links and five top-level alerts. HTML is sanitized, not executed; this is not full GitHub website parity.
+All profiles are partial. GitHub-style is the default, including direct preview. CommonMark leaves extensions as ordinary Markdown or fenced code. Technical adds bounded YAML metadata, colon admonitions, definition lists, and static D2 diagrams. CommonMark and GitHub-style have separate heading-ID conventions. GitHub-style includes single-line footnotes with return links and five top-level alerts. HTML is sanitized, not executed; this is not full GitHub website parity.
 
 Input is bounded to 1 MiB. Raw source preserves the acquired decoded text, BOM, and line endings. Rendering can normalize Markdown whitespace. Selected files are UTF-8 snapshots. Displayed web text follows the browser's decoding.
 
@@ -28,6 +28,14 @@ Configuration directives, Mermaid front matter, executable content, external res
 
 Worker cancellation and deadlines do not interrupt browser-native SVG decoding/layout. Output limits and inert insertion still apply. Unsupported or excessive inputs must retain source and permit recovery.
 
+## D2
+
+The Technical profile renders `d2` fences with the bundled `@d2lang/d2@0.5.0` engine and its Dagre layout. D2 support was added after `v0.1.0-rc.1`, so that preview shows the source instead.
+
+Basic shapes, containers, grids, SQL tables, classes, sequence diagrams, plain labels, connections, and polygon arrowheads are supported. Imports, icons, links, tooltips, animation, code and Markdown blocks, legends, layers, scenarios, steps, and `d2-config` settings keep the source with a diagnostic. So do circle arrowheads, shadows, 3D shapes, and fill patterns, because their SVG is outside the shared allowlist. Standalone `.d2` files are not recognized as documents.
+
+Each document renders at most four D2 fences. Each fence is limited to 4,096 UTF-16 code units, 128 shapes, and 256 connections, and the whole batch has 1.5 seconds. Both palettes are generated together. Wide diagrams keep their natural size and scroll horizontally.
+
 ## Maps
 
 GeoJSON and TopoJSON display a fitted equirectangular WGS84 longitude/latitude overview. They support bounded point, line, polygon, Multi, and collection geometries. There are no basemaps, tiles, dataset downloads, alternate coordinate systems, pan/zoom controls, or distance/area guarantees. Elevation is ignored. Antimeridian crossings must be split first. Invalid topology is not repaired.
@@ -48,4 +56,4 @@ Each view worker has a fixed 640×400 depth buffer, an 8,000,000 candidate-pixel
 
 Only exact approved PNG resources can be fetched. Redirects and credentialed asset retrieval are unsupported. Direct preview does not own a resource broker. Browser site/file permissions are not document-image approvals.
 
-Printing, exports, editing, full Markdown-profile conformance, other diagram engines, and custom diagram fit/zoom settings are not implemented.
+Printing, exports, editing, full Markdown-profile conformance, diagram engines other than Mermaid and D2, and custom diagram fit/zoom settings are not implemented.

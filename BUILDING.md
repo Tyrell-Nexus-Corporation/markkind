@@ -46,6 +46,7 @@ npm run test:browsers -- --visual r2
 npm run test:browsers -- --visual r1
 npm run test:browsers -- --visual reader
 npm run test:browsers -- --visual public
+npm run test:browsers -- --visual d2
 npm run test:browsers -- --visual mermaid-qualification
 ```
 

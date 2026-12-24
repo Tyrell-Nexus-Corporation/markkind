@@ -19,7 +19,7 @@ Chrome and Firefox are equal targets. A webpage test does not prove an installed
 
 `src/reader.ts` owns source identity and document grants. `src/background.ts` owns only transient action launch identity. Recognition classifies but never grants access. `src/file-tab.ts` previews an acquired snapshot without a fetch or resource broker.
 
-`src/renderer.ts` runs opaque, with terminable bundled workers. MathML has its own insertion allowlist. SVG is validated then displayed as an inert image, never inline markup. STL view workers are latest-only and disposable. Metadata and labels stay text. TOC and pending document changes share one atomic presentation.
+`src/renderer.ts` runs opaque, with terminable bundled workers. MathML has its own insertion allowlist. SVG is validated then displayed as an inert image, never inline markup. `src/d2.ts` runs D2's WebAssembly in a nested worker for Technical fences only; check changes with `npm run test:browsers -- --visual d2`. STL view workers are latest-only and disposable. Metadata and labels stay text. TOC and pending document changes share one atomic presentation.
 
 Keep the exact pinned engine, registry, and hash-checked corrections unless a specific update is authorized and verified. Runtime notices derive from bundled inputs. Preserve third-party licenses and regression-fixture provenance. No remote executable code, telemetry, accounts, or paid feature gates.
 

@@ -26,11 +26,12 @@ self.onmessage = async (event: MessageEvent<unknown>) => {
     const parsed = parseDocument(text, data.profile);
     const math = parsed.math.length ? (await import('./math')).renderMath(parsed.math) : [];
     const mermaid = parsed.mermaid.length ? await (await import('./mermaid')).renderMermaid(parsed.mermaid) : [];
+    const d2 = parsed.d2.length ? await (await import('./d2')).renderD2(parsed.d2) : [];
     const geojson = parsed.geojson.length ? (await import('./geojson')).renderGeoJSONs(parsed.geojson) : [];
     const remainingSVG = MAX_SVG_JOB - geojson.reduce((n, r) => n + (r.kind === 'svg' ? r.light.length + r.dark.length : 0), 0);
     const topojson = parsed.topojson.length ? (await import('./topojson')).renderTopoJSONs(parsed.topojson, remainingSVG) : [];
     const stl = parsed.stl.length ? (await import('./stl')).parseSTLs(parsed.stl) : [];
-    self.postMessage({ kind: 'result', stamp, html: parsed.html, refs: parsed.refs, math, mermaid, geojson, topojson, stl });
+    self.postMessage({ kind: 'result', stamp, html: parsed.html, refs: parsed.refs, math, mermaid, d2, geojson, topojson, stl });
   } catch {
     self.postMessage({ kind: 'error', stamp });
   }

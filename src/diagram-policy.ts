@@ -2,6 +2,13 @@
 import { isRecord } from './policy';
 export const MAX_MERMAID = 16;
 export const MAX_MERMAID_SOURCE = 8192;
+export const MAX_D2 = 4;
+export const MAX_D2_SOURCE = 4096;
+export type D2Result = { kind: 'svg'; light: string; dark: string } | { kind: 'error'; message: string };
+export function isD2Results(value: unknown): value is D2Result[] {
+  return isMermaidResults(value) && value.length <= MAX_D2 &&
+    value.every(item => item.kind === 'error' || Object.keys(item).length === 3);
+}
 export const MAX_SVG = 65536;
 export const MAX_SVG_JOB = 524288;
 export const MAX_SVG_EDGE = 4096;
