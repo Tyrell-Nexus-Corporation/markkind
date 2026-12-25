@@ -2,13 +2,14 @@
 import assert from 'node:assert/strict';
 import { execFileSync as exec } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { dirname, join } from 'node:path';
 import { launch } from './launch.mjs';
 import { preparePermission } from './native-permissions.mjs';
 import { fixtures } from './fixtures.mjs';
 import { screenBox, crop, center } from './r5a-display.mjs';
+import { ocr, firstReading } from './ocr.mjs';
 assert.equal(process.env.MARKKIND_VIRTUAL_DISPLAY,'1');
 assert.match(exec('xdpyinfo',{encoding:'utf8'}),/dimensions:\s+1400x1200 pixels/);
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -72,16 +73,22 @@ for (const name of names.length ? names : ['chrome','firefox']) {
     assert.equal(bytes.readUInt32BE(16),1400);assert.equal(bytes.readUInt32BE(20),1200);
     report.captures.push({file,sha256:sha(bytes)}); return path;
   }
-  function words(path, crop='1280x400+0+88', psm=6, filters=[]) {
-    const png=exec('magick',[path,'-crop',crop,'+repage',...filters,'-resize','200%','png:-'],{maxBuffer:8000000});
-    return exec('tesseract',['stdin','stdout','--psm',String(psm)],{input:png,encoding:'utf8',stdio:['pipe','pipe','ignore']}).replace(/\s+/g,' ').trim();
+  // Wait for text to reach the display. The caller's capture and check still decide.
+  async function painted(re, timeout=8000) {
+    const file=join(dir,'waiting.png'), end=Date.now()+timeout;
+    do { exec('import',['-window','root','png:'+file]); if(re.test(words(file)))break; await delay(150); } while(Date.now()<end);
+    await rm(file,{force:true});
   }
-  function text(path,re,crop,psm,filters=[]) { const seen=words(path,crop,psm,filters); check(`${path.split('/').pop()} shows ${re}`,re.test(seen),seen); }
+  function words(path, crop='1280x400+0+88', psm=6, filters=[], scale) { return ocr(path,crop,{psm,filters,scale}).replace(/\s+/g,' ').trim(); }
+  function text(path,re,crop,psm,filters=[]) {
+    const r=firstReading(scale=>words(path,crop,psm,filters,scale),seen=>re.test(seen));
+    check(`${path.split('/').pop()} shows ${re}`,r.pass,r.readings.length===1?r.seen:r.readings);
+  }
   function wordBox(path,re,w=1280,h=400,x=0,y=88,psm=6) {
-    const png=exec('magick',[path,'-crop',`${w}x${h}+${x}+${y}`,'+repage','-resize','200%','png:-'],{maxBuffer:8000000});
-    const rows=exec('tesseract',['stdin','stdout','--psm',String(psm),'tsv'],{input:png,encoding:'utf8'}).split('\n').map(l=>l.split('\t'));
-    const r=rows.find(r=>re.test((r[11]??'').trim())); assert.ok(r,`Missing ${re} in ${rows.map(r=>r[11]).join(' ')}`);
-    return {x:x+r[6]/2,y:y+r[7]/2,width:r[8]/2,height:r[9]/2};
+    const find=rows=>rows.find(r=>re.test((r[11]??'').trim()));
+    const r=firstReading(scale=>ocr(path,`${w}x${h}+${x}+${y}`,{psm,scale,tsv:true}).split('\n').map(l=>l.split('\t')),find);
+    assert.ok(r.pass,`Missing ${re} in ${r.seen.map(r=>r[11]).join(' ')}`);
+    const b=find(r.seen),k=r.scale/100; return {x:x+b[6]/k,y:y+b[7]/k,width:b[8]/k,height:b[9]/k};
   }
   function point(...args) { const b=wordBox(...args); return [b.x+b.width/2,b.y+b.height/2]; }
   function hit(...args) { click(...point(...args)); }
@@ -266,7 +273,7 @@ for (const name of names.length ? names : ['chrome','firefox']) {
     check('reload restores unbadged icon',glyph(cleared).equals(glyph(baseline))&&!glyph(cleared).equals(glyph(badge))); text(cleared,/Raw text/i);
     key('alt+shift+m'); await delay(5600); icon(); const popup=await capture('fallback-popup'); text(popup,/preview unavailable/i,chrome?body:'360x150+870+85');
     if(chrome) hit(popup,/^Open$/i,330,88,590,145); else hit(popup,/^Open$/i,360,150,870,85);
-    await delay(600); const reader=await capture('fallback-reader'); text(reader,/Restricted/i,chrome?'950x250+24+475':'950x340+24+335'); text(reader,/Rendered/i); key('ctrl+w');
+    await painted(/Rendered/i); const reader=await capture('fallback-reader'); text(reader,/Restricted/i,chrome?'950x250+24+475':'950x340+24+335'); text(reader,/Rendered/i); key('ctrl+w');
     const settings=s.page;
     async function front(tab){if(chrome) await tab.bringToFront(); else await tab.focus(); await preparePermission(s,name);}
     await front(settings); let shot=await capture('settings-before'); hit(shot,/^Web$/i); shot=await capture('settings-open'); text(shot,/Site origin/i,'1000x550+10+200');
@@ -287,7 +294,7 @@ for (const name of names.length ? names : ['chrome','firefox']) {
     await request('#preview-add','site-deny',false); await request('#preview-add','site-allow',true);
     async function toolbarPreview(url,label,heading){await go(url); const raw=await capture(label+'-native'); check(label+' stays native on navigation',!words(raw).includes('Show raw file') && !await page.evaluate(()=>document.body.hidden)); icon(); await page.waitForFunction(()=>document.body.hidden); const painted=await capture(label+'-preview'); await rawButton(painted); text(painted,heading);}
     await toolbarPreview(f.base+'/latin.md','site-latin',/Café/u);
-    await go(f.other+'/raw/README'); await capture('unrelated-before'); icon(); await delay(600); shot=await capture('unrelated-reader'); text(shot,/Rendered/i); text(shot,/Trail notes/i,chrome?'950x250+24+475':'950x340+24+335',11); key('ctrl+w');
+    await go(f.other+'/raw/README'); await capture('unrelated-before'); icon(); await painted(/Rendered/i); shot=await capture('unrelated-reader'); text(shot,/Rendered/i); text(shot,/Trail notes/i,chrome?'950x250+24+475':'950x340+24+335',11); key('ctrl+w');
     await toolbarPreview(f.base+'/latin.md','before-removal',/Café/u); await front(settings); await control('#preview-sites button'); shot=await capture('site-removed'); text(shot,/Site rule removed/i,settingsCrop); await front(page); await page.waitForFunction(()=>!document.body.hidden); text(await capture('removed-native'),/#\s*Caf/i);
     await front(settings); await request('#preview-all','all-deny',false); await request('#preview-all','all-allow',true);
     await toolbarPreview(f.other+'/raw/README','all-unrelated',/Trail notes/i); await go(f.base+'/login'); await toolbarPreview(f.base+'/doc.md','signed-in',/Authenticated synthetic document/i);

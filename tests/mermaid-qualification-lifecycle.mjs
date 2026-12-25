@@ -4,7 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { resolve, dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
-import { actionReader } from './launch.mjs';
+import { actionReader, reloadPreview } from './launch.mjs';
 import { center, crop, ink } from './r5a-display.mjs';
 import { contrast } from '../src/theme.ts';
 import { representatives, inventory, fence } from './mermaid-qualification-cases.mjs';
@@ -126,7 +126,7 @@ export async function mermaidLifecycle(ctx) {
   check('closing/profile changes in one reader do not affect the other document',await otherFrame.evaluate(()=>document.querySelector('h1').textContent==='Other document'&&document.querySelector('.mermaid-image')?.complete)&&await other.evaluate(()=>document.querySelector('#profile').value)==='github');await front(other);await capture('two-documents-isolated');await other.close();await otherLocal.close();
   // Offline must precede fresh acquisition/rendering, not merely inspection of cached images.
   const offline=async(p,on)=>{if(name==='chrome')await p.setOfflineMode(on);else{await p.driver.setContext('chrome');try{await p.driver.executeScript('Services.io.offline=arguments[0]',on);}finally{await p.driver.setContext('content');}}};
-  await writeFile(f.file,normal().replace('Start','Offline'));await offline(local,true);await front(local);key('ctrl+r');await local.waitForFunction(()=>document.body.hidden);frame=await ctx.previewFrame();ctx.setView(local,frame,'preview');
+  await writeFile(f.file,normal().replace('Start','Offline'));await offline(local,true);await front(local);await reloadPreview(local,()=>key('ctrl+r'));frame=await ctx.previewFrame();ctx.setView(local,frame,'preview');
   check('fresh preview acquisition starts offline',await local.evaluate(()=>!navigator.onLine));
   await images();
   for(const m of ['light','dark']){
@@ -144,7 +144,7 @@ export async function mermaidLifecycle(ctx) {
   await installed.waitForFunction(()=>document.querySelector('#status')?.textContent==='Sandbox ready');
   const loaded=await installed.evaluate(async()=>{const result={};for(const name of ['renderer.js','file-tab.js']){const bytes=await(await fetch(chrome.runtime.getURL(name))).arrayBuffer();result[name]=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(n=>n.toString(16).padStart(2,'0')).join('');}return result;});
   check('local package reload/update serves the exact tested Mermaid bundles',Object.entries(loaded).every(([p,h])=>report.identity.files[p]===h),loaded);report.qualification.installUpdate={kind:name==='chrome'?'same-unpacked-build reload':'same-XPI temporary update',loaded};await installed.close();
-  await front(local);key('ctrl+r');await local.waitForFunction(()=>document.body.hidden);frame=await ctx.previewFrame();ctx.setView(local,frame,'preview');await images();await capture('post-update-real-diagrams');
+  await front(local);await reloadPreview(local,()=>key('ctrl+r'));frame=await ctx.previewFrame();ctx.setView(local,frame,'preview');await images();await capture('post-update-real-diagrams');
   // Leave a live reader for the common caller's deterministic shutdown.
   page=await actionReader(s,name,local,undefined,async()=>{await front(local);key('alt+shift+k');});await ctx.ready(page);ctx.setView(page,await page.renderer(),'reader');
 }

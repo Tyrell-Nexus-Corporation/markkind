@@ -5,7 +5,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { build } from 'esbuild';
 import { parseFragment } from 'parse5';
-import { actionReader, fileAccess } from './launch.mjs';
+import { actionReader, fileAccess, reloadPreview } from './launch.mjs';
 import { preparePermission } from './native-permissions.mjs';
 import { center, crop, ink, screenBox } from './r5a-display.mjs';
 import { colors, contrast, defaults } from '../src/theme.ts';
@@ -255,7 +255,7 @@ export async function highlightingVisual({name,s,f,report},ui) {
     if(name==='chrome') await tab.setOfflineMode(value);
     else {await tab.driver.setContext('chrome');try {await tab.driver.executeScript('Services.io.offline=arguments[0]',value);}finally{await tab.driver.setContext('content');}}
   };
-  await offline(local,true); await front(local);key('ctrl+r');await local.waitForFunction(()=>document.body.hidden);
+  await offline(local,true); await front(local);await reloadPreview(local,()=>key('ctrl+r'));
   const offlineFrame=await previewFrame(local);
   check('offline direct preview still highlights',await local.evaluate(()=>!navigator.onLine) && await offlineFrame.evaluate(()=>!!document.querySelector('pre .syntax-keyword')));
   const b=await locate(local,offlineFrame,'pre','Harbor lanterns');text(await capture('offline-preview'),/Harbor lanterns stay local/i,crop(b));

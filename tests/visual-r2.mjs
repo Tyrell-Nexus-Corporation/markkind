@@ -100,7 +100,8 @@ export async function localVisual({name,s,f,downloadDir,report}, {capture,check,
   const address = chrome ? '721x30+149+57' : '1040x43+60+44';
   async function visibleAddress(label) {
     key('ctrl+l'); const shot = await capture(label);
-    const path = words(shot,address,7).match(/markkind-fixtures-[^\s/]+\/sub\/README\b/i)?.[0];
+    // OCR can split the random directory name. The path itself has no spaces.
+    const path = words(shot,address,7).match(/markkind-fixtures-[^/]+\/sub\/README\b/i)?.[0].replaceAll(' ','');
     check(`${label} shows the field guide path in the address bar`,!!path,path); key('Escape'); return path;
   }
   await navigate(page,guide.url);
@@ -176,13 +177,13 @@ export async function localVisual({name,s,f,downloadDir,report}, {capture,check,
   await front(s.page); const beforePicker=await capture('picker-before');
   const browserWindow=Number(input('getwindowfocus').toString().trim()); // front() verified the disposable browser PID.
   text(beforePicker,/Open file/i,readerTop,11); hit(beforePicker,/^Open$/i,800,130,0,chrome?148:85,11);
-  const picker=await capture('native-chooser');
-
-  const windows = input('search','--onlyvisible','--name','.').toString().trim().split(/\s+/).map(id=>{
+  const visibleWindows = () => input('search','--onlyvisible','--name','.').toString().trim().split(/\s+/).map(id=>{
     const props=exec('xprop',['-id',id,'_NET_WM_WINDOW_TYPE','WM_TRANSIENT_FOR','WM_NAME'],{encoding:'utf8'});
     return {id,parent:Number(props.match(/window id # (0x[\da-f]+)/i)?.[1]),dialog:props.includes('_NET_WM_WINDOW_TYPE_DIALOG'),title:props.match(/WM_NAME\(.*?\) = "(.*?)"/)?.[1]};
   });
-  const dialogs=windows.filter(w=>w.dialog && w.parent===browserWindow);
+  let windows, dialogs;
+  for(let i=0;i<50;i++) { windows=visibleWindows(); dialogs=windows.filter(w=>w.dialog && w.parent===browserWindow); if(dialogs.length) break; await delay(100); }
+  const picker=await capture('native-chooser');
   check('native chooser is a dialog of the disposable browser window',dialogs.length===1,{browserWindow,windows});
   const dialog=dialogs[0].id;
   input('windowfocus',dialog); text(picker,/Cancel/i,'1400x1200+0+0',11);
