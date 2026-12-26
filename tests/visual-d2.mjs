@@ -142,9 +142,11 @@ async function nestedWorker({name,f,page,frame,facts,press,check,refresh,capture
         let beat=performance.now();while(true)if(performance.now()-beat>25){port.postMessage('tick');beat=performance.now();}
       }});})();\n`;
     const outer=`(()=>{let port;const NativeBlob=Blob,NativeWorker=Worker,later=setTimeout;
-      self.addEventListener('message',e=>{if(e.data?.type==='d2-port'){port=e.data.port;e.stopImmediatePropagation();}});
-      // Only the hard-stop controls suppress the layout timer. Its delay can
-      // shrink after slow startup. Leave the startup and engine-limit timers real.
+      self.addEventListener('message',e=>{
+        if(e.data?.type==='d2-port'){port=e.data.port;e.stopImmediatePropagation();}
+        // Only the hard-stop controls ignore the finish message and layout timer.
+        else if(${mode==='cancel'||mode==='deadline'}&&e.data?.kind==='finish')e.stopImmediatePropagation();
+      });
       function onReady(e) {
         if(e.data?.type==='ready' && ${mode==='cancel'||mode==='deadline'}) {
           self.setTimeout=()=>{self.setTimeout=later;return 0;};
@@ -165,6 +167,17 @@ async function nestedWorker({name,f,page,frame,facts,press,check,refresh,capture
   const probe=await frame.evaluate(()=>window.d2Probe);
   check('nested engine worker has no network, eval, script import, DOM or extension API',probe.denied&&probe.evalDenied&&probe.importDenied&&!probe.dom&&!probe.api,probe);
   check('instrumented engine still renders',await frame.evaluate(()=>document.querySelector('.d2-image')?.naturalWidth)===544);
+  // The caption tells a slow engine from a rejected diagram when this fails.
+  async function recovered(label) {
+    const seen=await frame.evaluate(()=>({width:document.querySelector('.d2-image')?.naturalWidth,caption:document.querySelector('.d2 figcaption')?.textContent}));
+    check(label,seen.width===544,seen);
+  }
+  // A page left open while the computer sleeps has a clock behind its new workers.
+  const setClock=behind=>{if(behind)Object.defineProperty(performance,'timeOrigin',{value:performance.timeOrigin-600000,configurable:true});else delete performance.timeOrigin;};
+  await page.evaluate(setClock,true);await frame.evaluate(setClock,true);
+  await refresh('# After sleep\n\n'+block(diagram));
+  await recovered('a page clock ten minutes behind does not expire the engine');
+  await page.evaluate(setClock,false);await frame.evaluate(setClock,false);
   // Delay dispatch after the controller arms its timer. A renderer-relative
   // startup budget would miss the deadline and discard the whole document.
   await instrument('startup');
@@ -179,12 +192,12 @@ async function nestedWorker({name,f,page,frame,facts,press,check,refresh,capture
   });
   await refresh('# Startup fallback\n\n'+block(diagram));
   const delay=await page.evaluate(()=>window.dispatchDelay);
-  const stalled=await frame.evaluate(()=>({ticks:window.d2Ticks,source:document.querySelector('.d2 pre')?.textContent}));
-  check('stalled initialization preserves the document after late dispatch',delay>=750&&stalled.ticks>=3&&stalled.source===diagram+'\n',{delay,...stalled});
+  const stalled=await frame.evaluate(()=>({ticks:window.d2Ticks,source:document.querySelector('.d2 pre')?.textContent,caption:document.querySelector('.d2 figcaption')?.textContent}));
+  check('stalled initialization preserves the document after late dispatch',delay>=750&&stalled.ticks>=3&&stalled.source===diagram+'\n'&&stalled.caption==='D2 did not finish. Source retained.',{delay,...stalled});
   const heading=await locate('h1');
   text(await capture('startup-fallback'),/Startup fallback/i,crop(heading),7);
   await refresh('# Recovered startup\n\n'+block(diagram));
-  check('startup timeout recovers',await frame.evaluate(()=>document.querySelector('.d2-image')?.naturalWidth)===544);
+  await recovered('startup timeout recovers');
   for(const [mode,status] of [['cancel','Rendering cancelled'],['deadline','Render deadline exceeded; worker terminated'],['engine-limit','Rendered']]) {
     const job=(await facts(page)).stamp.job;
     await instrument(mode);await writeFile(f.file,`# Inner ${mode}\n\n`+block(diagram)+block('East -> West'));await press(page,'#refresh');
@@ -200,6 +213,6 @@ async function nestedWorker({name,f,page,frame,facts,press,check,refresh,capture
     const state=await frame.evaluate(()=>({ticks:window.d2Ticks,images:document.querySelectorAll('.d2-image').length,sources:[...document.querySelectorAll('.d2 pre')].map(p=>p.textContent)}));
     check(mode+' stops the synchronous nested engine',ticks>=3&&state.ticks===ticks&&state.images===0&&(mode!=='engine-limit'||state.sources.join()===diagram+'\n,East -> West\n'),{...state,before:ticks,grace});
     await refresh(`# Recovered ${mode}\n\n`+block(diagram));
-    check(mode+' recovers with a fresh diagram',await frame.evaluate(()=>document.querySelector('.d2-image')?.naturalWidth)===544);
+    await recovered(mode+' recovers with a fresh diagram');
   }
 }

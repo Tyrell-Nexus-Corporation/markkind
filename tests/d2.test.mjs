@@ -49,12 +49,9 @@ test('D2 declines multi-board, animated, oversized and configured diagrams',asyn
 });
 
 test('slow startup does not spend the diagram budget', async t => {
-  let now = 0;
-  t.mock.method(performance, 'now', () => now);
   const init = D2.prototype.init;
   t.mock.method(D2.prototype, 'init', async function (...args) {
     await init.apply(this, args);
-    now += 1600;
     t.mock.timers.tick(1600);
   });
   t.mock.timers.enable({apis:['setTimeout']});
@@ -64,17 +61,21 @@ test('slow startup does not spend the diagram budget', async t => {
 });
 
 test('stalled startup returns source without waiting for disposal', async t => {
-  t.mock.timers.enable({apis:['setTimeout']});
   t.mock.method(D2.prototype, 'init', () => new Promise(() => {}));
   const dispose = t.mock.method(D2.prototype, 'dispose');
-  const pending = renderD2(['A -> B']);
-  t.mock.timers.tick(2600);
-  assert.equal((await pending)[0].kind, 'error');
+  const finish = Promise.withResolvers();
+  const pending = renderD2(['A -> B'], finish.promise);
+  finish.resolve();
+  assert.deepEqual(await pending, [{ kind: 'error', message: 'D2 did not finish. Source retained.' }]);
   assert.equal(dispose.mock.callCount(), 1);
 });
 
-test('one layout timer stops a stalled batch and a fresh job recovers', async t => {
+for (const [name, stop] of [
+  ['one layout timer', t => t.mock.timers.tick(1500)],
+  ['the controller', (_, finish) => finish()],
+]) test(name + ' stops a stalled batch and a fresh job recovers', async t => {
   t.mock.timers.enable({apis:['setTimeout']});
+  const finish = Promise.withResolvers();
   const version = D2.prototype.version;
   const stalled = Promise.withResolvers();
   t.mock.method(D2.prototype, 'version', async function () {
@@ -87,10 +88,13 @@ test('one layout timer stops a stalled batch and a fresh job recovers', async t 
       else send(message);
     };
   }, {times: 1});
-  const pending = renderD2(['A -> B', 'B -> C', 'C -> D']);
+  const pending = renderD2(['A -> B', 'B -> C', 'C -> D'], finish.promise);
   await stalled.promise;
-  t.mock.timers.tick(1500);
-  assert.deepEqual((await pending).map(r => r.kind), ['svg', 'error', 'error']);
+  stop(t, finish.resolve);
+  const unfinished = 'D2 did not finish. Source retained.';
+  assert.deepEqual((await pending).map(r => r.message ?? r.kind), ['svg', unfinished, unfinished]);
+  const [invalid] = await renderD2(['x ->']);
+  assert.equal(invalid.message, 'D2 diagram unsupported or invalid. Source retained.');
   assert.equal((await renderD2(['A -> B']))[0].kind, 'svg');
 });
 

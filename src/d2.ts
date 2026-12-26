@@ -1,14 +1,15 @@
 // The pinned browser package embeds its own WASM and starts a disposable worker.
 import { D2 } from '@d2lang/d2';
-import { D2_CUTOFF_MS } from './policy';
 import { MAX_D2, MAX_D2_SOURCE, MAX_SVG, MAX_SVG_JOB, type D2Result } from './diagram-policy';
 
-export async function renderD2(sources: string[], until = performance.now() + D2_CUTOFF_MS): Promise<D2Result[]> {
-  const fallback: D2Result = { kind: 'error', message: 'D2 diagram unsupported or invalid. Source retained.' };
+// `finished` resolves when the controller wants whatever is ready.
+export async function renderD2(sources: string[], finished: Promise<void> = new Promise(() => {})): Promise<D2Result[]> {
+  const invalid: D2Result = { kind: 'error', message: 'D2 diagram unsupported or invalid. Source retained.' };
+  // A valid diagram can also run out of time. Do not call it invalid.
+  const unfinished: D2Result = { kind: 'error', message: 'D2 did not finish. Source retained.' };
   if (sources.length > MAX_D2) throw new Error('Too many D2 diagrams');
-  const results: D2Result[] = sources.map(() => fallback);
+  const results: D2Result[] = sources.map(() => unfinished);
   let remaining = MAX_SVG_JOB;
-  if (until <= performance.now()) return results;
   const engine = new D2();
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -16,16 +17,17 @@ export async function renderD2(sources: string[], until = performance.now() + D2
     // dispose() itself waits for readiness, so never block fallback on cleanup.
     const ready = await Promise.race([
       engine.version().then(() => true, () => false),
-      new Promise<boolean>(resolve => { timer = setTimeout(() => resolve(false), until - performance.now()); }),
+      finished.then(() => false),
     ]);
-    clearTimeout(timer);
-    const budget = Math.min(1500, until - performance.now());
-    if (!ready || budget <= 0) return results;
+    if (!ready) return results;
     // One timer for all fences and both palettes. Disposal rejects pending calls.
     let expired = false;
-    timer = setTimeout(() => { expired = true; void engine.dispose(); }, budget);
+    const expire = () => { expired = true; void engine.dispose(); };
+    timer = setTimeout(expire, 1500);
+    void finished.then(expire);
     for (const [index, source] of sources.entries()) {
       if (expired) break;
+      results[index] = invalid;
       if (source.length > MAX_D2_SOURCE || !source.trim()) continue;
       try {
         // String input supplies one virtual file only. Never resolve imports or assets.
@@ -44,7 +46,10 @@ export async function renderD2(sources: string[], until = performance.now() + D2
         if (dark.length > MAX_SVG || light.length + dark.length > remaining) continue;
         remaining -= light.length + dark.length;
         results[index] = { kind: 'svg', light, dark };
-      } catch { /* Never expose engine errors or discard adjacent blocks. */ }
+      } catch {
+        // Never expose engine errors or discard adjacent blocks.
+        if (expired) results[index] = unfinished;
+      }
     }
   } finally {
     clearTimeout(timer);
