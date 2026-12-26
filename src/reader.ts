@@ -1,5 +1,5 @@
 // The trusted reader exclusively owns source identity, grants and cancellation.
-import { MAX_BYTES, boundedBytes, hostPattern, isProfile, isRecord, isStamp, pngData, navigationURL, resourceURL, sameStamp, sameSnapshot, type Profile, type Source, type Stamp } from './policy';
+import { MAX_BYTES, RENDER_LIMIT_MS, boundedBytes, d2Cutoff, hostPattern, isProfile, isRecord, isStamp, pngData, navigationURL, resourceURL, sameStamp, sameSnapshot, type Profile, type Source, type Stamp } from './policy';
 import { localBytes } from './local-reader';
 import { classify, displayedText, RAW_TYPES } from './recognition';
 import { themeEditor } from './theme-editor';
@@ -117,12 +117,12 @@ function render(stall = false): void {
   }
   const snapshot = { ...stamp };
   const supplied = [...images].filter(([url]) => grants.has(url)).map(([url, data]) => ({ url, data }));
-  port.postMessage({ kind: 'render', stamp: snapshot, text, profile, base: source.url, images: supplied, stall });
+  port.postMessage({ kind: 'render', stamp: snapshot, text, profile, base: source.url, images: supplied, stall, d2Until: d2Cutoff() });
   show(stall ? 'Pathological worker starting' : 'Rendering');
   renderTimer = setTimeout(() => {
     if (!sameStamp(stamp, snapshot)) return;
     failRender('Render deadline exceeded; worker terminated');
-  }, 3000);
+  }, RENDER_LIMIT_MS);
 }
 function beginResourceChoice(url: string): () => boolean {
   const choice = Symbol(); resourceChoices.set(url, choice);

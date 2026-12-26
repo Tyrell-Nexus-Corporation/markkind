@@ -26,7 +26,8 @@ self.onmessage = async (event: MessageEvent<unknown>) => {
     const parsed = parseDocument(text, data.profile);
     const math = parsed.math.length ? (await import('./math')).renderMath(parsed.math) : [];
     const mermaid = parsed.mermaid.length ? await (await import('./mermaid')).renderMermaid(parsed.mermaid) : [];
-    const d2 = parsed.d2.length ? await (await import('./d2')).renderD2(parsed.d2) : [];
+    const deadline = typeof data.d2Until === 'number' && Number.isFinite(data.d2Until) ? data.d2Until - performance.timeOrigin : 0;
+    const d2 = parsed.d2.length ? await (await import('./d2')).renderD2(parsed.d2, deadline) : [];
     const geojson = parsed.geojson.length ? (await import('./geojson')).renderGeoJSONs(parsed.geojson) : [];
     const remainingSVG = MAX_SVG_JOB - geojson.reduce((n, r) => n + (r.kind === 'svg' ? r.light.length + r.dark.length : 0), 0);
     const topojson = parsed.topojson.length ? (await import('./topojson')).renderTopoJSONs(parsed.topojson, remainingSVG) : [];

@@ -4,7 +4,7 @@ import { classify, displayedText, PREVIEW_TYPES } from './recognition';
 import { themeEditor } from './theme-editor';
 import controlsStyle from './theme-controls.css';
 import rendererHTML from './renderer.html';
-import { isProfile, isRecord, isStamp, MAX_BYTES, sameStamp, type Stamp } from './policy';
+import { d2Cutoff, isProfile, isRecord, isStamp, MAX_BYTES, RENDER_LIMIT_MS, sameStamp, type Stamp } from './policy';
 async function allowed(): Promise<boolean> {
   try { return await chrome.runtime.sendMessage('file-preview-allowed') === true; } catch { return false; }
 }
@@ -88,7 +88,8 @@ function preview(rule?: string | null, finished?: (unavailable: boolean) => void
       if (!await permitted() || location.href !== url || !active) { stop(); return; }
       const snapshot = displayedText(url, PREVIEW_TYPES, MAX_BYTES, false);
       if (snapshot.text === undefined || classify({ source: web ? 'response' : 'file', mime: snapshot.type, name: location.pathname.split('/').at(-1) ?? '', text: snapshot.text }) !== 'markdown') { stop(); return; }
-      clearTimeout(deadline); deadline = setTimeout(unavailable, 3000);
+      const initialCutoff = d2Cutoff();
+      clearTimeout(deadline); deadline = setTimeout(unavailable, RENDER_LIMIT_MS);
       appearance = themeEditor(editor, panel, theme => channel.port1.postMessage({ kind: 'presentation', ...theme }));
       editor.append(profileLabel);
       // Reuse the acquired snapshot. A profile change grants nothing and never rereads the tab.
@@ -97,13 +98,14 @@ function preview(rule?: string | null, finished?: (unavailable: boolean) => void
         if (!active || !isProfile(selected)) return;
         stamp.generation++; stamp.job++;
         const current = { ...stamp };
-        profile.setAttribute('aria-busy', 'true'); clearTimeout(deadline); deadline = setTimeout(unavailable, 3000);
+        const d2Until = d2Cutoff();
+        profile.setAttribute('aria-busy', 'true'); clearTimeout(deadline); deadline = setTimeout(unavailable, RENDER_LIMIT_MS);
         const permittedNow = await permitted();
         if (!active || !sameStamp(stamp, current)) return;
         if (!permittedNow || location.href !== url) { stop(); return; }
-        channel.port1.postMessage({ kind: 'render', stamp: current, text: snapshot.text, base: url, profile: selected, images: [] });
+        channel.port1.postMessage({ kind: 'render', stamp: current, text: snapshot.text, base: url, profile: selected, images: [], d2Until });
       };
-      channel.port1.postMessage({ kind: 'render', stamp, text: snapshot.text, base: url, profile: 'github', images: [] });
+      channel.port1.postMessage({ kind: 'render', stamp, text: snapshot.text, base: url, profile: 'github', images: [], d2Until: initialCutoff });
     } else if (sent && isStamp(data.stamp) && sameStamp(stamp, data.stamp)) {
       if (data.kind === 'updateAvailable' && data.available === true) channel.port1.postMessage({ kind: 'apply', stamp });
       if (data.kind === 'rendered') { clearTimeout(deadline); profile.disabled = false; profile.removeAttribute('aria-busy'); panel.style.display = 'flex'; document.body.hidden = true; finished?.(false); }

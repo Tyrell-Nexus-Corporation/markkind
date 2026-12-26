@@ -1,5 +1,11 @@
 // Pure URL and version checks shared by the controller and focused tests.
 export const MAX_BYTES = 1024 * 1024;
+export const RENDER_LIMIT_MS = 3000;
+export const D2_CUTOFF_MS = RENDER_LIMIT_MS - 400;
+// Keep a common clock across controllers, the opaque frame and its worker.
+export function d2Cutoff(): number {
+  return performance.timeOrigin + performance.now() + D2_CUTOFF_MS;
+}
 export type Profile = 'commonmark' | 'github' | 'technical';
 export function isProfile(value: unknown): value is Profile { return value === 'commonmark' || value === 'github' || value === 'technical'; }
 export type Stamp = { session: string; revision: number; generation: number; job: number };

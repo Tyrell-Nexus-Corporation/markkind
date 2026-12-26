@@ -1,7 +1,7 @@
 // The frame has an opaque origin; its port reports data but carries no authority.
 import DOMPurify from 'dompurify';
 import workerSource from './worker.ts?worker';
-import { isProfile, isRecord, isStamp, sameStamp, resourceURL, type Profile, type Stamp } from './policy';
+import { d2Cutoff, isProfile, isRecord, isStamp, sameStamp, resourceURL, type Profile, type Stamp } from './policy';
 import { headingIds } from './headings';
 import { tableOfContents } from './table-of-contents';
 import type { MathResult } from './math';
@@ -225,7 +225,10 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
     if (data.kind !== 'render' || typeof data.text !== 'string' || data.text.length > 1024 * 1024 || typeof data.base !== 'string' || !Array.isArray(data.images) || !isProfile(data.profile)) return;
     stop(); pending = undefined; current = data.stamp;
     const stamp = current;
-    const highlightUntil = performance.now() + 2000;
+    // Permission checks and message delivery have already used part of the budget.
+    const d2Until = typeof data.d2Until === 'number' && Number.isFinite(data.d2Until)
+      ? Math.min(data.d2Until, d2Cutoff()) : 0;
+    const highlightUntil = Math.min(performance.now() + 2000, d2Until - performance.timeOrigin);
     const base = data.base;
     const profile = data.profile;
     const images = data.images.filter((x: unknown): x is { url: string; data: string } => isRecord(x) && typeof x.url === 'string' && typeof x.data === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(x.data));
@@ -281,6 +284,6 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
       if (finishHighlights) finishHighlights();
       else { stop(); port?.postMessage({ kind: 'error', stamp, message: 'Worker failed' }); }
     };
-    worker.postMessage({ text: data.text, profile, stamp, stall: data.stall === true });
+    worker.postMessage({ text: data.text, profile, stamp, d2Until, stall: data.stall === true });
   };
 });

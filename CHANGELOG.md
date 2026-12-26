@@ -15,6 +15,7 @@
 
 ### Fixed
 
+- Slow D2 startup no longer consumes the diagram work limit. If startup or layout stalls, unfinished diagrams show their source so the rest of the document can render.
 - Update the test-only `parse5` dependency to 8.1.1 (GHSA-wp8c-jm64-5g84, denial of service). It is not part of the browser packages.
 
 ## 0.1.0-rc.1 — developer preview
