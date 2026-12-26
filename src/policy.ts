@@ -1,5 +1,10 @@
 // Pure URL and version checks shared by the controller and focused tests.
 export const MAX_BYTES = 1024 * 1024;
+export const RENDER_LIMIT_MS = 3000;
+// The controller asks a job to finish with what it has before the limit stops it.
+// Send a message, never a clock reading: after a laptop sleeps, a page and a new
+// worker can disagree about the time by as long as it slept.
+export const FINISH_AFTER_MS = RENDER_LIMIT_MS - 400;
 export type Profile = 'commonmark' | 'github' | 'technical';
 export function isProfile(value: unknown): value is Profile { return value === 'commonmark' || value === 'github' || value === 'technical'; }
 export type Stamp = { session: string; revision: number; generation: number; job: number };

@@ -1,5 +1,5 @@
 // The trusted reader exclusively owns source identity, grants and cancellation.
-import { MAX_BYTES, boundedBytes, hostPattern, isProfile, isRecord, isStamp, pngData, navigationURL, resourceURL, sameStamp, sameSnapshot, type Profile, type Source, type Stamp } from './policy';
+import { MAX_BYTES, FINISH_AFTER_MS, RENDER_LIMIT_MS, boundedBytes, hostPattern, isProfile, isRecord, isStamp, pngData, navigationURL, resourceURL, sameStamp, sameSnapshot, type Profile, type Source, type Stamp } from './policy';
 import { localBytes } from './local-reader';
 import { classify, displayedText, RAW_TYPES } from './recognition';
 import { themeEditor } from './theme-editor';
@@ -29,6 +29,7 @@ let acquisition = 0;
 let pendingTab: { attempt: number; tabId: number } | undefined;
 let controls = 0;
 let renderTimer: ReturnType<typeof setTimeout> | undefined;
+let finishTimer: ReturnType<typeof setTimeout> | undefined;
 let localTimer: ReturnType<typeof setTimeout> | undefined;
 let sourceRead: AbortController | undefined;
 let livePaused = false;
@@ -73,7 +74,7 @@ function interrupt(clear = true): void {
   for (const url of grants) if (!images.has(url)) grants.delete(url);
 }
 function stopRender(clear = false): void {
-  clearTimeout(renderTimer); renderTimer = undefined;
+  clearTimeout(renderTimer); renderTimer = undefined; clearTimeout(finishTimer);
   if (clear) { renderNeeded = true; rawPending = false; rendererPending = false; element('apply-update').hidden = true; }
   port?.postMessage({ kind: 'stop', stamp, clear });
 }
@@ -119,10 +120,11 @@ function render(stall = false): void {
   const supplied = [...images].filter(([url]) => grants.has(url)).map(([url, data]) => ({ url, data }));
   port.postMessage({ kind: 'render', stamp: snapshot, text, profile, base: source.url, images: supplied, stall });
   show(stall ? 'Pathological worker starting' : 'Rendering');
+  finishTimer = setTimeout(() => port?.postMessage({ kind: 'finish', stamp: snapshot }), FINISH_AFTER_MS);
   renderTimer = setTimeout(() => {
     if (!sameStamp(stamp, snapshot)) return;
     failRender('Render deadline exceeded; worker terminated');
-  }, 3000);
+  }, RENDER_LIMIT_MS);
 }
 function beginResourceChoice(url: string): () => boolean {
   const choice = Symbol(); resourceChoices.set(url, choice);
@@ -344,7 +346,7 @@ renderer.addEventListener('load', () => {
     if (data.kind === 'started') { facts.workerExtensionAPI = data.extensionAPI; show('Worker started'); return; }
     if (data.kind === 'stopped') { facts.workerStopped = true; return; }
     if (data.kind === 'rendered' && Array.isArray(data.refs) && data.refs.length <= 128 && data.refs.every((ref: unknown) => typeof ref === 'string' && ref.length <= 4096)) {
-      clearTimeout(renderTimer); renderTimer = undefined; refs = data.refs; listResources(); show('Rendered');
+      clearTimeout(renderTimer); renderTimer = undefined; clearTimeout(finishTimer); refs = data.refs; listResources(); show('Rendered');
     }
     if (data.kind === 'error') failRender('Renderer worker failed');
   };

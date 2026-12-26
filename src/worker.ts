@@ -3,8 +3,12 @@ import { parseDocument } from './markdown';
 import { isProfile, isRecord, isStamp, MAX_BYTES } from './policy';
 import { isHighlightSources } from './highlight-policy';
 import { MAX_SVG_JOB } from './diagram-policy';
+// One worker runs one job. The controller sends this shortly before its hard limit.
+let finish: () => void;
+const finished = new Promise<void>(resolve => { finish = resolve; });
 self.onmessage = async (event: MessageEvent<unknown>) => {
   const data = event.data;
+  if (isRecord(data) && data.kind === 'finish') { finish(); return; }
   if (isRecord(data) && data.kind === 'highlight' && isStamp(data.stamp) && isHighlightSources(data.sources)) {
     try {
       const highlights = (await import('./highlight')).renderHighlights(data.sources);
@@ -26,7 +30,7 @@ self.onmessage = async (event: MessageEvent<unknown>) => {
     const parsed = parseDocument(text, data.profile);
     const math = parsed.math.length ? (await import('./math')).renderMath(parsed.math) : [];
     const mermaid = parsed.mermaid.length ? await (await import('./mermaid')).renderMermaid(parsed.mermaid) : [];
-    const d2 = parsed.d2.length ? await (await import('./d2')).renderD2(parsed.d2) : [];
+    const d2 = parsed.d2.length ? await (await import('./d2')).renderD2(parsed.d2, finished) : [];
     const geojson = parsed.geojson.length ? (await import('./geojson')).renderGeoJSONs(parsed.geojson) : [];
     const remainingSVG = MAX_SVG_JOB - geojson.reduce((n, r) => n + (r.kind === 'svg' ? r.light.length + r.dark.length : 0), 0);
     const topojson = parsed.topojson.length ? (await import('./topojson')).renderTopoJSONs(parsed.topojson, remainingSVG) : [];

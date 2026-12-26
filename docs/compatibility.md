@@ -34,7 +34,7 @@ The Technical profile renders `d2` fences with the bundled `@d2lang/d2@0.5.0` en
 
 Basic shapes, containers, grids, SQL tables, classes, sequence diagrams, plain labels, connections, and polygon arrowheads are supported. Imports, icons, links, tooltips, animation, code and Markdown blocks, legends, layers, scenarios, steps, and `d2-config` settings keep the source with a diagnostic. So do circle arrowheads, shadows, 3D shapes, and fill patterns, because their SVG is outside the shared allowlist. Standalone `.d2` files are not recognized as documents.
 
-Each document renders at most four D2 fences. Each fence is limited to 4,096 UTF-16 code units, 128 shapes, and 256 connections, and the whole batch has 1.5 seconds. Both palettes are generated together. Wide diagrams keep their natural size and scroll horizontally.
+Each document renders at most four D2 fences. Each fence is limited to 4,096 UTF-16 code units, 128 shapes, and 256 connections. After startup, all fences share up to 1.5 seconds. At 2.6 seconds from the start of rendering, Markkind stops waiting for D2 and shows the source for unfinished diagrams. Both palettes are generated together. Wide diagrams keep their natural size and scroll horizontally.
 
 ## Maps
 
