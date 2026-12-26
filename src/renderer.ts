@@ -294,7 +294,7 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
       if (finishHighlights) finishHighlights();
       else jobWorker.postMessage({ kind: 'finish', stamp });
     };
-    worker.postMessage({ text: data.text, profile, stamp, stall: data.stall === true });
     if (mustFinish()) finishJob();
+    worker.postMessage({ text: data.text, profile, stamp, stall: data.stall === true });
   };
 });
