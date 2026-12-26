@@ -12,7 +12,7 @@ Local URL reads require the browser's file-access switch. **Open file** reads on
 
 ## Requests you choose
 
-Referenced images start blocked. Approving an exact PNG can request browser host permission and then fetch that URL. The server sees the requested URL, including any query parameters, your network address, and ordinary request metadata. Requests omit cookies, authorization credentials, and referrers, and redirects are rejected. An anonymous request is not an invisible request. HTTP resources are unencrypted; use HTTPS where possible.
+Referenced images start blocked. Approving an exact PNG can request browser host permission and then fetch that URL. The server sees the requested URL, including any query parameters, your network address, and ordinary request metadata. Requests omit cookies, authorization credentials, and referrers, and redirects are rejected. An anonymous request is not an invisible request. Current source builds require HTTPS for remote PNGs. HTTP images stay blocked, including relative images on HTTP pages. The older `v0.1.0-rc.1` preview can still send unencrypted HTTP image requests.
 
 Confirming an external document link opens the chosen URL in a normal browser tab. That website can receive ordinary browser credentials and network metadata according to your browser settings. Markkind does not load remote executable code, basemaps, fonts, diagram plugins, or datasets on a document's behalf.
 

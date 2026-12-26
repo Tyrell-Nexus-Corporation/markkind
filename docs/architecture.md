@@ -20,7 +20,7 @@ flowchart LR
 
 `src/reader.ts` owns acquired source identity and document grants. `src/background.ts` captures transient action identity, never ongoing document state. `src/local-reader.ts` transports already-approved bytes. Recognition never grants access. A file-picker snapshot is not a live URL handle.
 
-`src/file-tab.ts` previews an already displayed snapshot without fetching resources. Web rules change the toolbar action, not the requirement for a new action on each document. Site/file access and exact image consent remain separate.
+`src/file-tab.ts` previews an already displayed snapshot without fetching resources. Web rules change the toolbar action, not the requirement for a new action on each document. Site/file access and exact image consent remain separate. `navigationURL` allows HTTP tabs and links. `resourceURL` restricts resolved image references to HTTPS or eligible local files before approval and again before use.
 
 ## Rendering
 

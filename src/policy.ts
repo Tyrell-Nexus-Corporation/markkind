@@ -25,6 +25,11 @@ export function isStamp(x: unknown): x is Stamp {
     && Number.isSafeInteger(x.generation) && Number.isSafeInteger(x.job) && Number(x.job) >= 0 && Number(x.revision) >= 0 && Number(x.generation) >= 0;
 }
 export function resourceURL(reference: string, base: string): string {
+  const url = navigationURL(reference, base);
+  if (!url.startsWith('https:') && !url.startsWith('file:')) throw new Error('Remote PNGs require HTTPS');
+  return url;
+}
+export function navigationURL(reference: string, base: string): string {
   if (reference.length > 4096) throw new Error('Resource URL too long');
   const url = new URL(reference, base);
   const source = new URL(base);

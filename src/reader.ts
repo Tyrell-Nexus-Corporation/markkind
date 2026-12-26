@@ -1,5 +1,5 @@
 // The trusted reader exclusively owns source identity, grants and cancellation.
-import { MAX_BYTES, boundedBytes, hostPattern, isProfile, isRecord, isStamp, pngData, resourceURL, sameStamp, sameSnapshot, type Profile, type Source, type Stamp } from './policy';
+import { MAX_BYTES, boundedBytes, hostPattern, isProfile, isRecord, isStamp, pngData, navigationURL, resourceURL, sameStamp, sameSnapshot, type Profile, type Source, type Stamp } from './policy';
 import { localBytes } from './local-reader';
 import { classify, displayedText, RAW_TYPES } from './recognition';
 import { themeEditor } from './theme-editor';
@@ -46,7 +46,7 @@ const initialSource = parameters.get('source');
 const initialNavigation = parameters.get('navigation');
 const initialDocument = parameters.get('document');
 if (initialTab && /^\d+$/.test(initialTab) && Number.isSafeInteger(Number(initialTab)) && initialSource && initialSource.length <= 4096 && initialNavigation && Number.isFinite(Number(initialNavigation)) && initialDocument && initialDocument.length <= 128) {
-  try { if (resourceURL(initialSource, initialSource) === initialSource) opening = { tabId: Number(initialTab), url: initialSource, navigation: Number(initialNavigation), documentId: initialDocument }; }
+  try { if (navigationURL(initialSource, initialSource) === initialSource) opening = { tabId: Number(initialTab), url: initialSource, navigation: Number(initialNavigation), documentId: initialDocument }; }
   catch { startupError = 'Invalid source launch identity. Use the extension action again.'; }
 }
 // The launch URL is transient transport, not a second document identity in history.
@@ -138,7 +138,9 @@ function listResources(): void {
     try {
       const url = resourceURL(ref, source.url);
       listed.add(url);
-      row.textContent = `Anonymous PNG only. Local/private-network destinations require this exact approval: ${url} `;
+      row.textContent = url.startsWith('file:')
+        ? `Local PNG only: ${url} `
+        : `The server sees your network address and this exact PNG URL, including query parameters. No cookies or referrer: ${url} `;
       const button = document.createElement('button');
       button.textContent = images.has(url) ? 'Loaded' : 'Approve exact resource';
       button.dataset.url = url;
@@ -181,7 +183,7 @@ async function approve(url: string): Promise<void> {
   if (grants.has(url)) return;
   const snapshot = { ...stamp };
   const current = beginResourceChoice(url);
-  if (/^https?:/.test(url)) {
+  if (url.startsWith('https:')) {
     const allowed = await chrome.permissions.request({ origins: [hostPattern(url)] });
     if (!sameSnapshot(snapshot, stamp) || source !== bound || !current()) return;
     if (!allowed) throw new Error('Browser site permission denied. Resource remains blocked.');
@@ -214,7 +216,7 @@ async function approve(url: string): Promise<void> {
 async function capture(repeat: boolean): Promise<void> {
   const attempt = ++acquisition;
   const launch = !repeat ? opening : undefined;
-  const requested = resourceURL(sourceInput.value, sourceInput.value);
+  const requested = navigationURL(sourceInput.value, sourceInput.value);
   if (requested.startsWith('file:')) {
     const allowed = await chrome.extension.isAllowedFileSchemeAccess();
     if (attempt !== acquisition) return;
@@ -330,7 +332,7 @@ renderer.addEventListener('load', () => {
     if (data.kind === 'navigate' && source && typeof data.reference === 'string' && data.reference.length <= 4096) {
       try {
         const resolved = new URL(data.reference, source.url);
-        resourceURL(resolved.href, source.url);
+        navigationURL(resolved.href, source.url);
         if (!['https:', 'http:'].includes(resolved.protocol)) throw new Error('Local document links are not opened automatically. Open the file with the browser or file picker.');
         const link = element('confirm-link');
         if (link instanceof HTMLAnchorElement) link.href = resolved.href;
@@ -372,7 +374,7 @@ function action(id: string, fn: () => void | Promise<void>): void {
 }
 action('open', () => {
   const entered = sourceInput.value;
-  const requested = resourceURL(entered, entered);
+  const requested = navigationURL(entered, entered);
   if (requested.startsWith('file:')) return capture(false);
   const attempt = ++acquisition;
   return chrome.permissions.request({ origins: [hostPattern(requested)] }).then(allowed => {

@@ -61,7 +61,10 @@ for (const name of names.length ? names : ['chrome','firefox']) {
   assert.ok(['chrome','firefox'].includes(name));
   const definitionSuite = compatibility ? 'R5c-definition-compatibility' : 'R5c-definition-lists';
   const suite = d2 ? 'D2' : mermaidQualification ? 'Mermaid-qualification' : stl ? 'R5e-ascii-stl' : topojson ? 'R5d-topojson' : geojson ? 'R5d-geojson' : contents ? 'R5c-table-of-contents' : highlighting ? 'R5c-syntax-highlighting' : frontMatter ? 'R5c-front-matter'+(frontMatterBaseline ? '-baseline' : frontMatterCandidate ? '-candidate' : '') : definitions ? definitionSuite+(definitionCandidate ? '-candidate' : '') : admonitions ? (admonitionCandidate ? 'R5c-admonitions-candidate' : 'R5c-admonitions') : r4 ? 'R4-XY' : relative ? 'R5b-relative-links-assets' : anchors ? 'R5b-heading-anchors' : alerts ? 'R5b-alerts' : footnote ? 'R5b-footnote' : r5a ? 'R5a' : r1 ? 'R1' : r2 ? 'R2' : readerFlows ? 'reader' : live ? 'public' : 'R3';
-  const dir = await mkdtemp(`${resultRoot}/${suite==='R3'||r4?'':suite.toLowerCase()+'-'}${name}-`), f = await fixtures(readerFlows || relative || admonitions || definitions || frontMatter ? {imageWidth:64,imageHeight:32} : undefined);
+  const dir = await mkdtemp(`${resultRoot}/${suite==='R3'||r4?'':suite.toLowerCase()+'-'}${name}-`), f = await fixtures({
+    secure: readerFlows || relative || admonitions || definitions || frontMatter || anchors || alerts || footnote,
+    ...(readerFlows || relative || admonitions || definitions || frontMatter ? {imageWidth:64,imageHeight:32} : {})
+  });
   const report = {name,suite,captures:[],assertions:[]}; let s;
   function check(label, pass, detail) { report.assertions.push({label,pass,detail}); assert.ok(pass,label+' '+JSON.stringify(detail)); }
   async function capture(label) {
@@ -97,7 +100,7 @@ for (const name of names.length ? names : ['chrome','firefox']) {
     for (const [file,hash] of Object.entries(identity.files)) assert.equal(sha(await readFile(`dist/${name}/${file}`)),hash);
     const downloadDir = r2 ? join(dirname(f.file),'downloads') : undefined;
     if (downloadDir) await mkdir(downloadDir);
-    s=await launch(name,{downloadDir,nativeViewport:true}); report.version=await s.browser.version();
+    s=await launch(name,{downloadDir,nativeViewport:true,fixtureHome:f.home}); report.version=await s.browser.version();
     if (d2) {
       report.identity=identity;
       const {d2Visual}=await import('./visual-d2.mjs');
@@ -162,7 +165,7 @@ for (const name of names.length ? names : ['chrome','firefox']) {
     if (relative) {
       report.identity=identity;
       const {relativeLinksAssetsVisual}=await import('./visual-r5b-relative-links-assets.mjs');
-      await relativeLinksAssetsVisual({name,s,f,report},{capture,check,click,key,text});
+      await relativeLinksAssetsVisual({name,s,f,report},{capture,check,click,key,text,words});
       report.passed=true; continue;
     }
     if (anchors) {

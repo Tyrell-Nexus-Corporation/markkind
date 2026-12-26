@@ -9,6 +9,7 @@
 
 ### Changed
 
+- Remote PNGs require HTTPS. Before approval, the reader shows the exact URL and explains that the server sees the query and your network address, but receives no cookies or referrer.
 - D2 runs as WebAssembly, so the isolated renderer's content security policy now includes `'wasm-unsafe-eval'`. JavaScript `eval`, network access, and extension APIs stay blocked in the renderer and its workers.
 - Each browser package grows from about 2.1 MB to 7.0 MB, because the D2 engine ships inside it.
 

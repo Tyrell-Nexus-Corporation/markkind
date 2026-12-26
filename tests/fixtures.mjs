@@ -1,5 +1,28 @@
 // Loopback-only fixtures. Logs record credential presence, never credential values.
 import { createServer } from 'node:http';
+import { createServer as createSecureServer } from 'node:https';
+import { execFileSync } from 'node:child_process';
+import { readFile, symlink } from 'node:fs/promises';
+
+// Trust a fresh loopback issuer only in disposable browser stores.
+async function loopbackTLS(directory) {
+  const run = (command, ...args) => execFileSync(command, args, { cwd: directory });
+  const key = ['-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:P-256', '-noenc'];
+  run('openssl', 'req', '-x509', ...key, '-days', '1', '-subj', '/CN=Markkind fixture CA',
+    '-addext', 'basicConstraints=critical,CA:TRUE,pathlen:0', '-keyout', 'ca.key', '-out', 'ca.pem');
+  run('openssl', 'req', '-new', ...key, '-subj', '/CN=localhost', '-keyout', 'server.key', '-out', 'server.csr');
+  await writeFile(join(directory, 'extensions'), 'subjectAltName=DNS:localhost,IP:127.0.0.1\nextendedKeyUsage=serverAuth\nbasicConstraints=CA:FALSE\n');
+  run('openssl', 'x509', '-req', '-in', 'server.csr', '-CA', 'ca.pem', '-CAkey', 'ca.key',
+    '-days', '1', '-extfile', 'extensions', '-out', 'server.pem');
+  await rm(join(directory, 'ca.key'));
+  const store = join(directory, '.pki/nssdb');
+  await mkdir(store, { recursive: true });
+  await mkdir(join(directory, '.local/share'), { recursive: true });
+  await symlink(join(directory, '.pki'), join(directory, '.local/share/pki'));
+  run('certutil', '-N', '-d', `sql:${store}`, '--empty-password');
+  run('certutil', '-A', '-d', `sql:${store}`, '-n', 'Markkind fixture CA', '-t', 'C,,', '-i', 'ca.pem');
+  return { key: await readFile(join(directory, 'server.key')), cert: await readFile(join(directory, 'server.pem')) };
+}
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -18,12 +41,19 @@ function pixelPNG(width, height) {
   const row = Buffer.alloc(1 + 4*width); row.fill(Buffer.from([0,150,220,255]),1);
   return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]), chunk('IHDR', header), chunk('IDAT', deflateSync(Buffer.alloc(row.length*height,row))), chunk('IEND', Buffer.alloc(0))]);
 }
-export async function fixtures({imageWidth=1,imageHeight=1} = {}) {
+export async function fixtures({imageWidth=1,imageHeight=1,secure=false} = {}) {
   const requests = [];
   const png = pixelPNG(imageWidth,imageHeight);
   let base, other;
   let content = () => `# Authenticated synthetic document\n\nCafé 日本語\n\n![approved](image.png?version=1)\n![query differs](image.png?version=2)\n![redirect](redirect.png)\n![denied](denied.png)\n![slow](slow.png)\n![cross origin](${other}/cross.png)\n\n<script>fetch('${base}/html-leak')</script>\n<style>@import '${base}/css-leak';</style>\n<img src="${base}/html-image">\n<svg><image href="${base}/svg-leak"/></svg>\n\n[unsafe](javascript:alert(1))\n`;
-  const server = createServer((req, res) => {
+  const home = secure ? await mkdtemp(join(tmpdir(), 'markkind-tls-')) : undefined;
+  let server;
+  try { server = home ? createSecureServer(await loopbackTLS(home)) : createServer(); }
+  catch (error) {
+    if (home) await rm(home, { recursive: true, force: true });
+    throw error;
+  }
+  server.on('request', (req, res) => {
     const url = new URL(req.url, 'http://fixture');
     requests.push({ method: req.method, path: req.url, host: req.headers.host, cookie: !!req.headers.cookie, authorization: !!req.headers.authorization, referer: req.headers.referer ?? null });
     res.setHeader('Cache-Control', 'no-store');
@@ -57,8 +87,9 @@ export async function fixtures({imageWidth=1,imageHeight=1} = {}) {
     } else { res.writeHead(404); res.end('Unapproved fixture endpoint'); }
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  base = `http://127.0.0.1:${server.address().port}`;
-  other = `http://localhost:${server.address().port}`;
+  const scheme = secure ? 'https' : 'http';
+  base = `${scheme}://127.0.0.1:${server.address().port}`;
+  other = `${scheme}://localhost:${server.address().port}`;
   const directory = await mkdtemp(join(tmpdir(), 'markkind-fixtures-'));
   await mkdir(join(directory, 'sub'));
   const file = join(directory, 'sub', '日本語.md');
@@ -66,5 +97,5 @@ export async function fixtures({imageWidth=1,imageHeight=1} = {}) {
   await writeFile(file, localText);
   await writeFile(join(directory, 'sub', 'sibling.png'), png);
   await writeFile(join(directory, 'parent.png'), png);
-  return { base, other, requests, file, fileURL: pathToFileURL(file).href, localText, content: () => content(), setContent: fn => { content = fn; }, close: async () => { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); await rm(directory, { recursive: true, force: true }); } };
+  return { home, base, other, requests, file, fileURL: pathToFileURL(file).href, localText, content: () => content(), setContent: fn => { content = fn; }, close: async () => { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); if (home) await rm(home, { recursive: true, force: true }); await rm(directory, { recursive: true, force: true }); } };
 }
