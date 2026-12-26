@@ -19,6 +19,8 @@ import { presentSTLs, type STLPresentation } from './stl-presentation';
 let port: MessagePort | undefined;
 let worker: Worker | undefined;
 let workerURL: string | undefined;
+let finishJob: (() => void) | undefined;
+let finishing: Stamp | undefined;
 let highlightTimer: ReturnType<typeof setTimeout> | undefined;
 let current: Stamp | undefined;
 const output = document.getElementById('document');
@@ -184,7 +186,7 @@ function present(value: Presentation): void {
 }
 function stop(): void {
   clearTimeout(highlightTimer); highlightTimer = undefined;
-  worker?.terminate(); worker = undefined;
+  worker?.terminate(); worker = undefined; finishJob = undefined;
   if (workerURL) URL.revokeObjectURL(workerURL);
   workerURL = undefined;
 }
@@ -214,6 +216,12 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
       if (pending) present(pending);
       return;
     }
+    if (data.kind === 'finish') {
+      // A slow permission check can deliver this before its render message.
+      finishing = data.stamp;
+      if (current && sameStamp(finishing, current)) finishJob?.();
+      return;
+    }
     if (data.kind === 'stop') {
       stop(); current = data.stamp;
       meshes?.dispose(); meshes = undefined;
@@ -226,6 +234,7 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
     stop(); pending = undefined; current = data.stamp;
     const stamp = current;
     const highlightUntil = performance.now() + 2000;
+    const mustFinish = () => !!finishing && sameStamp(finishing, stamp);
     const base = data.base;
     const profile = data.profile;
     const images = data.images.filter((x: unknown): x is { url: string; data: string } => isRecord(x) && typeof x.url === 'string' && typeof x.data === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(x.data));
@@ -270,7 +279,7 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
         stop();
       };
       const remaining = Math.min(HIGHLIGHT_DEADLINE, highlightUntil - performance.now());
-      if (!slots.length || remaining <= 0) { finishHighlights(); return; }
+      if (!slots.length || remaining <= 0 || mustFinish()) { finishHighlights(); return; }
       // Keep the complete plain fragment while regex grammars run. A deadline kills
       // the actual worker, not just the wait, and publishes that fallback atomically.
       highlightTimer = setTimeout(() => finishHighlights?.(), remaining);
@@ -281,6 +290,11 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
       if (finishHighlights) finishHighlights();
       else { stop(); port?.postMessage({ kind: 'error', stamp, message: 'Worker failed' }); }
     };
+    finishJob = () => {
+      if (finishHighlights) finishHighlights();
+      else jobWorker.postMessage({ kind: 'finish', stamp });
+    };
+    if (mustFinish()) finishJob();
     worker.postMessage({ text: data.text, profile, stamp, stall: data.stall === true });
   };
 });
