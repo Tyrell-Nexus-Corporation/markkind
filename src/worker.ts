@@ -1,4 +1,7 @@
 // Runs only in the opaque renderer's dedicated worker; it has no broker channel.
+// elkjs 0.12.2 exports its constructor and assigns self.onmessage. Initialize it
+// before installing our handler, not when the first ELK diagram requests layout.
+import 'elkjs/lib/elk-worker.min.js';
 import { parseDocument } from './markdown';
 import { isProfile, isRecord, isStamp, MAX_BYTES } from './policy';
 import { isHighlightSources } from './highlight-policy';

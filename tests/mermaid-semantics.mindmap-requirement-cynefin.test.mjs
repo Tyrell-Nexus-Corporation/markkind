@@ -6,7 +6,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { build } from 'esbuild';
-import { mermaidPatches } from '../scripts/mermaid-compat-patch.mjs';
 import { inventory, syntax } from './mermaid-qualification-cases.mjs';
 import { inspectDiagramSVG, semanticVerdict } from './mermaid-semantics.mjs';
 
@@ -62,7 +61,7 @@ test('mindmap, requirement and Cynefin use shape and ownership contracts', {time
   assert.ok(cases.some(c=>c.id===M)&&cases.some(c=>c.id===R)&&cases.some(c=>c.id===C));
   const buildOne=(contents,options)=>build({stdin:{contents,resolveDir:process.cwd()},write:false,bundle:true,platform:'browser',...options});
   const [worker,sanitizer]=await Promise.all([
-    buildOne("export {renderMermaid} from './src/mermaid';",{format:'esm',plugins:mermaidPatches}),
+    buildOne("export {renderMermaid} from './src/mermaid';",{format:'esm'}),
     buildOne("export {sanitizeDiagram} from './src/svg';",{format:'iife',globalName:'MarkkindSVG'})
   ]);
   const {renderMermaid}=await import('data:text/javascript;base64,'+Buffer.from(worker.outputFiles[0].contents).toString('base64'));

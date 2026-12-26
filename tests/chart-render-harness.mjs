@@ -6,7 +6,6 @@ import { pathToFileURL } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { build } from 'esbuild';
 
-const { mermaidPatches }=await import(pathToFileURL(resolve('scripts/mermaid-compat-patch.mjs')).href);
 const { inspectDiagramSVG }=await import(pathToFileURL(resolve('tests/mermaid-semantics.mjs')).href);
 
 export async function withChartRender(run) {
@@ -14,7 +13,7 @@ export async function withChartRender(run) {
     stdin: { contents, resolveDir: process.cwd() }, write: false, bundle: true, platform: 'browser', ...options,
   });
   const [worker, sanitizer] = await Promise.all([
-    buildOne("import {renderMermaid} from './src/mermaid';self.onmessage=async({data})=>self.postMessage(await renderMermaid(data));", { format: 'iife', plugins: mermaidPatches }),
+    buildOne("import {renderMermaid} from './src/mermaid';self.onmessage=async({data})=>self.postMessage(await renderMermaid(data));", { format: 'iife' }),
     buildOne("export {sanitizeDiagram} from './src/svg';export {defaults} from './src/theme';", { format: 'iife', globalName: 'MarkkindSVG' }),
   ]);
   const temp = await mkdtemp(join(tmpdir(), 'chart-'));

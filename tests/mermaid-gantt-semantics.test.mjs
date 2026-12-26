@@ -9,11 +9,10 @@ import { ganttVerdict, ganttTickLabels } from './mermaid-gantt-semantics.mjs';
 
 import {build} from 'esbuild';
 import puppeteer from 'puppeteer-core';
-import {mermaidPatches} from '../scripts/mermaid-compat-patch.mjs';
 import {inventory,representatives,safeSyntax} from './mermaid-qualification-cases.mjs';
 import {upstreamCases,upstreamVariants} from './mermaid-upstream-cases.mjs';
 import {inspectDiagramSVG,isColorBlend,isBorderBlend} from './mermaid-semantics.mjs';
-import {parseGantt} from '@mermaid-js/diagram-gantt';
+import {parseGantt} from '@mermaid-js/diagram-gantt/language';
 const repository=fileURLToPath(new URL('../',import.meta.url));
 function one(items,fn) {const matches=items.filter(fn);assert.equal(matches.length,1,'Need one Gantt mutation target');return matches[0];}
 const text=(d,name)=>one(d.texts,t=>t.text===name);
@@ -107,7 +106,7 @@ test('Gantt authored calendar, row ownership and visible SVG witnesses',{timeout
 
   const buildOne=(contents,options)=>build({stdin:{contents,resolveDir:repository},write:false,bundle:true,platform:'browser',...options});
   const [worker,sanitizer]=await Promise.all([
-    buildOne("import {renderMermaid} from './src/mermaid';self.onmessage=async({data:{source,now}})=>{const BaseDate=Date;globalThis.Date=class extends BaseDate{constructor(...args){super(...(args.length?args:[now]));}static now(){return now;}};self.postMessage(await renderMermaid([source]));};",{format:'iife',plugins:mermaidPatches}),
+    buildOne("import {renderMermaid} from './src/mermaid';self.onmessage=async({data:{source,now}})=>{const BaseDate=Date;globalThis.Date=class extends BaseDate{constructor(...args){super(...(args.length?args:[now]));}static now(){return now;}};self.postMessage(await renderMermaid([source]));};",{format:'iife'}),
     buildOne("export {sanitizeDiagram} from './src/svg';",{format:'iife',globalName:'MarkkindSVG'})
   ]);
   const profile=await mkdtemp(join(tmpdir(),'markkind-gantt-'));

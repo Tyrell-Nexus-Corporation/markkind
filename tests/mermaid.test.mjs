@@ -3,12 +3,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { build } from 'esbuild';
-import { patchXYLayout } from '../scripts/mermaid-xy-patch.mjs';
-import { mermaidPatches, patchCompatibility, compatibilityFixes } from '../scripts/mermaid-compat-patch.mjs';
+import { createHash } from 'node:crypto';
 import { preprocess } from '@mermaid-js/core/preprocess';
-import { parseTreemap } from '@mermaid-js/diagram-treemap';
-const bundle = await build({ stdin: { contents: "export {parseDocument} from './src/markdown'; export {renderMermaid} from './src/mermaid'; export {isMermaidResults} from './src/diagram-policy'; export {parseKanban} from '@mermaid-js/diagram-kanban'; export {parseBlock} from '@mermaid-js/diagram-block'; export {parseXyChart} from '@mermaid-js/diagram-xychart'; export {parseFlowchart} from '@mermaid-js/diagram-flowchart';", resolveDir: process.cwd() }, bundle: true, write: false, format: 'esm', platform: 'browser', plugins: mermaidPatches });
-const { parseDocument, renderMermaid, isMermaidResults, parseKanban, parseBlock, parseXyChart, parseFlowchart } = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
+import { parseTreemap } from '@mermaid-js/diagram-treemap/language';
+import { parseKanban } from '@mermaid-js/diagram-kanban/language';
+import { parseBlock } from '@mermaid-js/diagram-block/language';
+import { parseXyChart } from '@mermaid-js/diagram-xychart/language';
+import { parseFlowchart } from '@mermaid-js/diagram-flowchart/language';
+const bundle = await build({ stdin: { contents: "export {parseDocument} from './src/markdown'; export {renderMermaid} from './src/mermaid'; export {isMermaidResults} from './src/diagram-policy'; export {diagramSource} from './src/diagram-source'; export {xyBaseline} from './src/xy-bars';", resolveDir: process.cwd() }, bundle: true, write: false, format: 'esm', platform: 'browser' });
+const { parseDocument, renderMermaid, isMermaidResults, diagramSource, xyBaseline } = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
 test('Mermaid sizing belongs to the renderer, never a worker display hint', async()=>{
   const svg={kind:'svg',light:'<svg/>',dark:'<svg/>'};
   assert.equal(isMermaidResults([svg]),true);
@@ -22,13 +25,14 @@ test('Mermaid sizing belongs to the renderer, never a worker display hint', asyn
   }
 });
 const fixtures = JSON.parse(await readFile(new URL('./fixtures/mermaid.json', import.meta.url), 'utf8'));
-test('XY correction is pinned, in-memory and rejects changed upstream source', async () => {
+test('XY baseline is pinned and rejects missing or ambiguous axes and plots', async () => {
   const source=await readFile('node_modules/@mermaid-js/diagram-xychart/dist/layout/layout.js','utf8');
-  const patched=patchXYLayout(source);
-  assert.equal(patched.split('const zero = clamp(yAxis.scale(0), ...yAxis.paddedRange());').length,2);
-  assert.ok(patched.includes('width: Math.abs(end - zero)')&&patched.includes('height: Math.abs(end - zero)'));
-  assert.throws(()=>patchXYLayout(source+'\n'),/Unreviewed/);
-  assert.throws(()=>patchXYLayout(patched),/Unreviewed/);
+  assert.equal(createHash('sha256').update(source).digest('hex'),'6e8e62c16a23b147281a43b9dde6c519f411626efa67f7ce2d3fba7e1457c81c');
+  const input='xychart\ny-axis 0 --> 20\nbar [10,20]',align=xyBaseline(input);
+  const [result]=await renderMermaid([input]);assert.equal(result.kind,'svg');
+  assert.throws(()=>align(result.light.replace('left-axis','missing-axis')),/Missing bar axis/);
+  assert.throws(()=>align(result.light.replace('>20</text>','>0</text>')),/Ambiguous bar baseline/);
+  assert.throws(()=>align(result.light.replace('bar-plot-','missing-')),/Missing bar plot/);
   assert.equal(await readFile('node_modules/@mermaid-js/diagram-xychart/dist/layout/layout.js','utf8'),source);
 });
 for (const fixture of fixtures) test(`Mermaid renders ${fixture.name} in both fixed palettes without a DOM`, async () => {
@@ -38,20 +42,24 @@ for (const fixture of fixtures) test(`Mermaid renders ${fixture.name} in both fi
   assert.notEqual(results[0].light, results[0].dark);
   assert.equal(isMermaidResults(results), true);
 });
-test('compatibility corrections reject changed upstream files and apply once in memory', async()=>{
-  for(const fix of compatibilityFixes){const source=await readFile('node_modules/'+fix.path,'utf8'),patched=patchCompatibility(source,fix);assert.notEqual(source,patched);assert.throws(()=>patchCompatibility(source+'\n',fix),/Unreviewed/);assert.throws(()=>patchCompatibility(patched,fix),/Unreviewed/);assert.equal(await readFile('node_modules/'+fix.path,'utf8'),source);}
+test('render adaptations apply once and leave the Markdown source intact',()=>{
+  for(const [kind,source] of [['kanban','kanban\n  a[Cards]\n    b(-Other-)'],['block','block\ncolumns 3\na:2 --> b'],['xychart','xychart\nbar [10,20]']]){
+    const adapted=diagramSource(kind,source);assert.notEqual(adapted,source);
+    assert.equal(diagramSource(kind,adapted),adapted);
+    assert.deepEqual(parseDocument('```mermaid\n'+source+'\n```','github').mermaid,[source]);
+  }
 });
 test('Kanban closers preserve authored labels and internal or quoted hyphens', async()=>{
   const source='kanban\n  column[Cards]\n    a(-Other-)\n    b("Kept-")\n    c[In-between]\n    d(-A--B-)';
-  const original=(await import('@mermaid-js/diagram-kanban')).parseKanban(source);
+  const original=parseKanban(source);
   assert.equal(original.model.items[1].label,'Other-');
-  const parsed=parseKanban(source);assert.deepEqual(parsed.diagnostics,[]);
+  const parsed=parseKanban(diagramSource('kanban',source));assert.deepEqual(parsed.diagnostics,[]);
   assert.deepEqual(parsed.model.items.map(i=>i.label),['Cards','Other','Kept-','In-between','A--B']);
   assert.equal((await renderMermaid([source]))[0].kind,'svg');
   assert.equal((await renderMermaid(['kanban\n  a(-Unclosed']))[0].kind,'error');
 });
 test('Flowchart keeps mixed and start-only heads without inventing extra link length',async()=>{
-  const original=(await import('@mermaid-js/diagram-flowchart')).parseFlowchart('flowchart LR\na o--> b');
+  const original=parseFlowchart('flowchart LR\na o--> b');
   assert.equal(original.model.edges[0].type,'arrow_point');
   for(const [link,type,stroke,length] of [
     ['o-->','arrow_circle:arrow_point','normal',1],['x-->','arrow_cross:arrow_point','normal',1],['<--x','arrow_point:arrow_cross','normal',1],
@@ -67,9 +75,9 @@ test('Flowchart keeps mixed and start-only heads without inventing extra link le
 test('block spans survive edges in composite headers and ordinary chains without changing bounds', async()=>{
   for(const composite of [false,true]){
     const source='block-beta\ncolumns 3\n'+(composite?'block:g["Group"]:2 --> peer["Peer"]\nchild["Child"]\nend':'g["Group"]:2 --> peer["Peer"]')+'\ng:1';
-    const original=(await import('@mermaid-js/diagram-block')).parseBlock(source);
+    const original=parseBlock(source);
     assert.equal(original.model.blocks[0].span,1);
-    const parsed=parseBlock(source);assert.deepEqual(parsed.diagnostics,[]);
+    const parsed=parseBlock(diagramSource('block',source));assert.deepEqual(parsed.diagnostics,[]);
     assert.equal(parsed.model.blocks[0].span,2);assert.equal(parsed.model.blocks[1].span,1);
     assert.deepEqual(parsed.model.edges.map(e=>[e.start,e.end]),[['g','peer']]);
     assert.equal((await renderMermaid([source]))[0].kind,'svg');
@@ -79,15 +87,16 @@ test('block spans survive edges in composite headers and ordinary chains without
 test('XY automatic bar ranges include zero without changing explicit ranges or line-only charts', async()=>{
   for(const orientation of ['',' horizontal'])for(const [values,range] of [[[10,30,20],[0,30]],[[-10,-30,-20],[-30,0]],[[-10,30,20],[-10,30]],[[5,5,5],[0,5]],[[0,0,0],[0,1]]]){
     const source=`xychart${orientation}\nx-axis [First, Middle, Last]\nbar [${values}]`;
-    const model=parseXyChart(source).model;assert.deepEqual([model.yAxis.min,model.yAxis.max],range);assert.equal(model.yAxis.explicit,false);
+    assert.equal(parseXyChart(source).model.yAxis.explicit,false);
+    const model=parseXyChart(diagramSource('xychart',source)).model;assert.deepEqual([model.yAxis.min,model.yAxis.max],range);assert.equal(model.yAxis.explicit,true);
     assert.equal((await renderMermaid([source]))[0].kind,'svg',source);
   }
   for(const plots of ['line [40,50,60]\nbar [10,30,20]','bar [10,30,20]\nline [40,50,60]']){
-    const m=parseXyChart('xychart\n'+plots).model;assert.deepEqual([m.yAxis.min,m.yAxis.max],[0,60]);
+    const m=parseXyChart(diagramSource('xychart','xychart\n'+plots)).model;assert.deepEqual([m.yAxis.min,m.yAxis.max],[0,60]);
   }
   for(const source of ['xychart\nline [10,30,20]','xychart\ny-axis 10 --> 30\nbar [10,30,20]']){
-    const original=(await import('@mermaid-js/diagram-xychart')).parseXyChart(source).model;
-    assert.deepEqual(parseXyChart(source).model.yAxis,original.yAxis);
+    assert.equal(diagramSource('xychart',source),source);
+    assert.deepEqual(parseXyChart(diagramSource('xychart',source)).model.yAxis,parseXyChart(source).model.yAxis);
   }
 });
 test('Mermaid fences are profile-gated, nested, escaped and bounded', () => {

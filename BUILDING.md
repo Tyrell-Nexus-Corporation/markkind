@@ -16,7 +16,7 @@ The output is `dist/chrome`, `dist/firefox`, `dist/markkind-chrome.zip`, and `di
 
 `npm run build` retains the separately labeled development identity. Release builds use the numeric version in `package.json`; the local candidate's Firefox identity is `markkind@tyrellnexus.com`. Chrome's unpacked ID depends on the installation path and is not a reserved store ID.
 
-Dependencies are fetched through npm with locked integrity hashes. After priming npm's cache, `npm ci --ignore-scripts --offline --no-audit --no-fund` builds without network access. The patch loaders check complete upstream hashes and exact replacement counts, then apply the documented corrections in memory. They do not rewrite installed dependency files. A changed input fails the build rather than silently patching a different engine.
+Dependencies are fetched through npm with locked integrity hashes. After priming npm's cache, `npm ci --ignore-scripts --offline --no-audit --no-fund` installs without network access. The candidate bundles released Mermaid, ELK, and D2 inputs without the preview's patch loaders. Run `node --test tests/mermaid-native-corpus.test.mjs` for the offline worker and SVG checks. These checks do not replace installed qualification.
 
 For a reproducibility check, copy only the source inputs into a second clean directory, install the same lockfile there, and run `npm run build:release`. Compare both archives and identity JSON files byte-for-byte. Fixed archive timestamps and sorted members are part of the build. Do not compare a development archive to a release archive.
 

@@ -6,7 +6,6 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {build} from 'esbuild';
 import puppeteer from 'puppeteer-core';
-import {mermaidPatches} from '../scripts/mermaid-compat-patch.mjs';
 import {safeSyntax,syntax,inventory} from './mermaid-qualification-cases.mjs';
 import {inspectDiagramSVG,semanticVerdict,paintedVerdict} from './mermaid-semantics.mjs';
 import {sameWrappedLabel} from './mermaid-labels.mjs';
@@ -61,13 +60,17 @@ for(const c of syntax.filter(c=>c.swimlanes)){
   rejects(c.id+' wrong title rotation',c.id,(_,g)=>{text(g,'Arrivals').matrix=[-1,0,0,1,0,0];});
 }
 for(const c of syntax.filter(c=>c.curvedEdge))rejects(c.id+' wrong interpolation family',c.id,c=>{c.curvedEdge.curve=c.curvedEdge.curve==='linear'?'rounded':'linear';});
+for(const c of syntax.filter(c=>c.curvedEdge?.curve.startsWith('step')))rejects(c.id+' diagonal step',c.id,(_,g)=>{
+  const stem=one(g.shapes,s=>s.commands?.map(k=>k.op).join('')==='MLLLLL');
+  stem.endpoints[2][0]+=3;
+});
 for(const c of syntax.filter(c=>c.id.startsWith('agentflow-symbol-')))rejects(c.id+' reversed direction',c.id,c=>{c.headerDirection={LR:'RL',RL:'LR',TB:'BT',BT:'TB'}[c.headerDirection];});
 
 test('graph feature contracts reject semantic corruption',{timeout:180000},async t=>{
   const cases=[...inventory,...syntax].filter(c=>c.expected==='rendered'&&['flowchart','block','state','agentflow'].includes(c.family)&&(c.nodeShapes||c.blockShapes||c.direction||c.subgraphs||c.textForms||c.labelledEdges||c.blockArrows||c.blockItems||c.composites||c.stateTerminals||c.swimlanes||c.curvedEdge||c.id.startsWith('agentflow-symbol-')));
   assert.ok(cases.length>0);
   const bundle=(contents,options)=>build({stdin:{contents,resolveDir:process.cwd()},bundle:true,write:false,platform:'browser',...options});
-  const [worker,sanitizer]=await Promise.all([bundle("import {renderMermaid} from './src/mermaid';self.onmessage=async({data})=>self.postMessage(await renderMermaid([data]));",{format:'iife',plugins:mermaidPatches}),bundle("export {sanitizeDiagram} from './src/svg';",{format:'iife',globalName:'GraphSVG'})]);
+  const [worker,sanitizer]=await Promise.all([bundle("import {renderMermaid} from './src/mermaid';self.onmessage=async({data})=>self.postMessage(await renderMermaid([data]));",{format:'iife'}),bundle("export {sanitizeDiagram} from './src/svg';",{format:'iife',globalName:'GraphSVG'})]);
   const profile=await mkdtemp(join(tmpdir(),'markkind-graph-contract-'));let browser;
   try{
     browser=await puppeteer.launch({executablePath:'/usr/bin/google-chrome-stable',headless:true,pipe:true,userDataDir:profile});
