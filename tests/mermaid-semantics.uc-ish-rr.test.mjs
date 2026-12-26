@@ -7,7 +7,6 @@ import { join as pathJoin } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { build } from 'esbuild';
-import { mermaidPatches } from '../scripts/mermaid-compat-patch.mjs';
 import { inventory, syntax } from './mermaid-qualification-cases.mjs';
 import { inspectDiagramSVG, semanticVerdict } from './mermaid-semantics.mjs';
 
@@ -188,7 +187,7 @@ test('Use-case, Ishikawa and Railroad contracts against fresh sanitized renders'
   const resolveDir=fileURLToPath(new URL('..',import.meta.url));
   const bundle=(contents,options)=>build({stdin:{contents,resolveDir},write:false,bundle:true,platform:'browser',...options});
   const [worker,sanitizer]=await Promise.all([
-    bundle("export { renderMermaid } from './src/mermaid';",{format:'esm',plugins:mermaidPatches}),
+    bundle("export { renderMermaid } from './src/mermaid';",{format:'esm'}),
     bundle("export { sanitizeDiagram } from './src/svg';",{format:'iife',globalName:'MarkkindSVG'})
   ]);
   // As in the worker, render without a DOM. Chrome runs the real sanitizer and text measurements.

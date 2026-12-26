@@ -7,11 +7,15 @@ import { state } from '@mermaid-js/diagram-state';
 import { er } from '@mermaid-js/diagram-er';
 import { pie } from '@mermaid-js/diagram-pie';
 import { gantt } from '@mermaid-js/diagram-gantt';
+import { diagramSource } from './diagram-source';
+import { xyBaseline } from './xy-bars';
 import { xychart } from '@mermaid-js/diagram-xychart';
 import { quadrant } from '@mermaid-js/diagram-quadrant';
 import { radar } from '@mermaid-js/diagram-radar';
 import { sankey } from '@mermaid-js/diagram-sankey';
-import { treemap, parseTreemap, type TreemapNode } from '@mermaid-js/diagram-treemap';
+import { treemap } from '@mermaid-js/diagram-treemap';
+import { parseTreemap } from '@mermaid-js/diagram-treemap/language';
+type TreemapNode = ReturnType<typeof parseTreemap>['model']['roots'][number];
 import { venn } from '@mermaid-js/diagram-venn';
 import { mindmap } from '@mermaid-js/diagram-mindmap';
 import { timeline } from '@mermaid-js/diagram-timeline';
@@ -79,9 +83,14 @@ export async function renderMermaid(sources: string[]): Promise<MermaidResult[]>
     }
     try {
       if (source.length > MAX_MERMAID_SOURCE) throw new Error('Mermaid source limit exceeded');
-      const engine = createMermaid({ diagrams: [flowchart, sequence, classDiagram, state, er, pie, gantt, xychart, quadrant, radar, sankey, treemap, venn, mindmap, timeline, gitGraph, journey, kanban, treeView, architecture, agentflow, c4, requirement, block, usecase, packet, eventmodeling, ishikawa, railroad, wardley, cynefin, info] });
+      const engine = createMermaid();
+      await engine.registerPlugins([flowchart, sequence, classDiagram, state, er, pie, gantt, xychart, quadrant, radar, sankey, treemap, venn, mindmap, timeline, gitGraph, journey, kanban, treeView, architecture, agentflow, c4, requirement, block, usecase, packet, eventmodeling, ishikawa, railroad, wardley, cynefin, info]);
       engine.registerLayoutLoaders(elkLayouts);
       const type = engine.detectType(source);
+      // Normalize only the rendering input. The disclosure retains the authored text.
+      const renderSource = diagramSource(type, source);
+      if (renderSource.length > MAX_MERMAID_SOURCE) throw new Error('Mermaid source limit exceeded');
+      const alignBars = type === 'xychart' ? xyBaseline(renderSource) : undefined;
       let key: TreemapKeyRow[] | undefined;
       if (type === 'treemap') {
         const parsed = parseTreemap(source);
@@ -105,7 +114,8 @@ export async function renderMermaid(sources: string[]): Promise<MermaidResult[]>
       const notices = new Set<string>();
       const draw = async (theme: 'default' | 'dark'): Promise<string> => {
         engine.initialize({
-          securityLevel: 'strict', discovery: false, theme,
+          // Stable v13 renamed the original palettes. Its new default leaves a gap at arrow tips.
+          securityLevel: 'strict', theme: type === 'gantt' ? theme : theme === 'default' ? 'classic' : 'classic-dark',
           linkSchemes: [], output: { cssVariables: false },
           // The upstream dark treemap and Radar fills nearly match the diagram paper.
           themeVariables: { fontFamily: 'system-ui, sans-serif', dropShadow: 'none',
@@ -114,8 +124,12 @@ export async function renderMermaid(sources: string[]): Promise<MermaidResult[]>
             ? Object.fromEntries(['#568bb5','#72a080','#b08a60','#9e83b5','#b5727f','#62a3a3','#8e99be','#a7a365','#8fba9c','#bf946f','#ba92bb','#78aaca'].map((color, index) => [`cScale${index}`, color])) : {}) },
           limits: { maxSourceLength: MAX_MERMAID_SOURCE, maxEdges: 256, maxNodes: 256, maxDepth: 16, maxOutputLength: MAX_SVG, maxLayoutWork: 100000 }
         });
-        const result = await engine.render('diagram', source);
+        const result = await engine.render('diagram', renderSource);
+        // Reject resource-bearing output before transport, even when the plugin emits no warning.
+        if (/<image\b|\s(?:xlink:)?href\s*=/i.test(result.svg)) throw new Error('External diagram resource');
         for (const warning of result.warnings) {
+          // With HTML extensions disabled, this warning means literal, escaped label text.
+          if (warning.code === 'HTML_NOT_RENDERED' && (type === 'flowchart-v2' || type === 'flowchart-elk')) continue;
           const stateNotice = type === 'stateDiagram' ? stateNotices.get(warning.code) : undefined;
           if (stateNotice !== undefined) {
             notices.add(stateNotice);
@@ -124,7 +138,9 @@ export async function renderMermaid(sources: string[]): Promise<MermaidResult[]>
           } else throw new Error('Unsupported diagram warning');
         }
         if (result.width <= 0 || result.height <= 0 || !Number.isFinite(result.width + result.height) || result.width > MAX_SVG_EDGE || result.height > MAX_SVG_EDGE || result.width * result.height > MAX_SVG_PIXELS) throw new Error('Unsupported or oversized diagram');
-        return result.svg;
+        const svg = alignBars ? alignBars(result.svg) : result.svg;
+        if (svg.length > MAX_SVG) throw new Error('Diagram output limit exceeded');
+        return svg;
       };
       const light = await draw('default');
       const dark = await draw('dark');

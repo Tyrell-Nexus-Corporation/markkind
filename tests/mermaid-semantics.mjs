@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto';
 import { builtinIcons } from '../node_modules/@mermaid-js/diagram-architecture/dist/render/builtins.js';
 
 // Pinned artwork constants, not a snapshot produced by Mermaid's renderer.
-assert.equal(createHash('sha256').update(readFileSync(new URL('../node_modules/@mermaid-js/diagram-architecture/dist/render/builtins.js',import.meta.url))).digest('hex'),'82b98692acacedb5c335c1740131a11072a75edeecb5bcc3c4cf91afad739cd2');
+assert.equal(createHash('sha256').update(readFileSync(new URL('../node_modules/@mermaid-js/diagram-architecture/dist/render/builtins.js',import.meta.url))).digest('hex'),'ec012e2cb54258da486ad883f7b3de5d3bd553ca7793f92a0413c3f6b6687e60');
 const architectureArt=builtinIcons();
 const artLeaves=art=>art.tag==='g'?art.children.flatMap(artLeaves):[art];
 export function architectureIconSVG(name){
@@ -232,6 +232,14 @@ export function semanticVerdict(c,data) {
     const points=s?.tag==='polygon'?s.points:s?.tag==='path'&&s.commands.at(-1)?.op==='Z'&&s.commands.every(c=>['M','L','Z'].includes(c.op))&&s.commands.filter(c=>c.op==='M').length===1?s.endpoints:null;
     return points?Math.min(...points.map((q,i)=>segmentDistance(p,q,points[(i+1)%points.length]))):boundaryDistance(p,b);
   };
+  // Stable v13 puts an outlined backing around the edge caption, inside the edge group.
+  const captionGroup=t=>{
+    const group=t.ancestors?.indexOf(t.group);
+    assert.ok(group>=0&&t.ancestors[group+1]!==undefined,'Missing relation caption owner');
+    const frames=shapes.filter(s=>s.tag==='rect'&&s.group===t.group&&s.index<t.index&&contains(s.box,center(t.box)));
+    assert.equal(frames.length,1,'Missing or ambiguous relation backing');
+    return t.ancestors[group+1];
+  };
   if(c.markerStyle){
     const lines=shapes.filter(g=>g.tag==='line'&&g.stroke===c.markerStyle.stroke);assert.equal(lines.length,1,'Missing or duplicated styled today marker');
     const text=label('Task'),bars=shapes.filter(g=>g.tag==='rect'&&g.group===text.group&&g.box?.w>0&&g.box?.h>0&&contains(g.box,[text.x,text.y]));
@@ -260,7 +268,7 @@ export function semanticVerdict(c,data) {
       assert.ok((tip[0]-tail[0])*(destination[0]-tip[0])+(tip[1]-tail[1])*(destination[1]-tip[1])>0,'Styled link arrowhead is reversed');
       assert.equal(path.stroke,expected.stroke);
       if(expected.strokeWidth!==undefined)assert.equal(path.strokeWidth,expected.strokeWidth);
-      if(expected.label){const text=label(expected.label);assert.equal(text.group,path.group,'Styled label belongs to another relation');assert.equal(text.color,expected.color);}
+      if(expected.label){const text=label(expected.label);assert.equal(c.family==='c4'?captionGroup(text):text.group,path.group,'Styled label belongs to another relation');assert.equal(text.color,expected.color);}
       const point=path.endpoints[0].map((v,i)=>v+(path.endpoints[1][i]-v)*.1);
       marks.push({point,kind:'authored edge style',color:expected.stroke});
     }
@@ -294,7 +302,10 @@ export function semanticVerdict(c,data) {
       for(const {item,col,row} of layout){assert.ok(Math.abs(item.box.x-left-col*(unit+8))<.1,'Wrong block column or missing space');if(rows.has(row))assert.ok(Math.abs(center(item.box)[1]-rows.get(row))<.1,'Blocks escaped their grid row');else rows.set(row,center(item.box)[1]);}
       const ordered=[...rows].sort((a,b)=>a[0]-b[0]);for(let i=1;i<ordered.length;i++)assert.ok(ordered[i][1]>ordered[i-1][1],'Block grid row order reversed');
     }
-    if(c.columns)assert.equal(shapes.filter(s=>s.box?.h>25&&s.box.w>20).length,items.size,'Space has a painted block or a grid block is missing');
+    const captions=new Set((c.relations??[]).filter(e=>e.label).map(e=>{
+      const t=label(e.label);captionGroup(t);return t.group;
+    }));
+    if(c.columns)assert.equal(shapes.filter(s=>s.box?.h>25&&s.box.w>20&&!(s.tag==='rect'&&captions.has(s.group))).length,items.size,'Space has a painted block or a grid block is missing');
     for(const relation of c.relations??[]){
       const from=items.get(relation.from),to=items.get(relation.to);
       assert.ok(from&&to,'Unknown block relation endpoint');
@@ -433,8 +444,9 @@ export function semanticVerdict(c,data) {
     for(const [id,members] of Object.entries(c.boundaryMembers??{})){const b=nodes.get(id);for(const child of members){const childBox=nodes.get(child);assert.ok(childBox&&contains(b,[childBox.x,childBox.y])&&contains(b,[childBox.x+childBox.w,childBox.y+childBox.h]),'Wrong C4 boundary ownership');}}
     const relations=c.c4Elements?(c.relations??[]):[{from:'a',to:'b',label:'calls',macro:'Rel'}];
     for(const [i,e] of relations.entries()){
-      const drawn=(c.header==='C4Dynamic'?`${i+1}: `:'')+e.label,t=label(drawn);assert.equal(t.labelText??t.text,drawn,'Wrong dynamic numbering');
-      const own=shapes.filter(g=>g.group===t.group),lines=own.filter(g=>g.tag==='path'&&g.fill==='none'&&g.commands.at(-1)?.op!=='Z'),heads=own.filter(g=>arrows.includes(g));assert.equal(lines.length,1,'Missing relation line');
+      const drawn=(c.header==='C4Dynamic'?`${i+1}: `:'')+e.label,t=label(drawn);
+      assert.equal(t.labelText??t.text,drawn+(e.technology?` [${e.technology}]`:''),'Wrong dynamic numbering or technology');
+      const group=captionGroup(t),own=shapes.filter(g=>g.group===group),lines=own.filter(g=>g.tag==='path'&&g.fill==='none'&&g.commands.at(-1)?.op!=='Z'),heads=own.filter(g=>arrows.includes(g));assert.equal(lines.length,1,'Missing relation line');
       const line=lines[0],a=nodes.get(e.from),b=nodes.get(e.to),start=e.macro==='BiRel'||e.macro==='Rel_Back',end=e.macro!=='Rel_Back';assert.equal(heads.length,Number(start)+Number(end),'Wrong C4 arrowhead count');
       for(const [box,p,required] of [[a,line.endpoints[0],start],[b,line.endpoints.at(-1),end]]){
         if(!required){assert.ok(boundary(p,box)<1,'Detached C4 endpoint');continue;}
@@ -712,7 +724,7 @@ export function semanticVerdict(c,data) {
       const end=a.end===null?null:row(a.end);
       if(!a.explicit)assert.ok(start.to===a.participant&&end?.from===a.participant,'Sequence modifier activation attaches to the wrong side');
       const bar=one(shapes.filter(g=>!usedShapes.has(g)&&rect(g)&&g.box.w<g.box.h&&near(center(g.box)[0],p.x)&&g.box.y>=p.start&&g.box.y+g.box.h<=p.end&&
-        (a.explicit?g.box.y>prev&&g.box.y<start.texts[0].y:near(g.box.y,start.y,3))&&
+        (a.explicit?near(g.box.y,prev,.05)&&g.box.y<start.texts[0].y:near(g.box.y,start.y,3))&&
         (end?near(g.box.y+g.box.h,end.y,2):g.box.y+g.box.h>=start.y-1&&g.box.y+g.box.h<next)), 'activation for '+a.participant+' at '+a.start);
       bars.push({name:a.participant,box:bar.box});
       use(bar,'activation '+a.participant,[bar.box.x,center(bar.box)[1]]);
@@ -1409,7 +1421,9 @@ export function semanticVerdict(c,data) {
   }
   if(c.family==='requirement'){
     const title=s=>s[0].toUpperCase()+s.slice(1),gap=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-    const boxes=new Map(),dividers=new Set(),rects=shapes.filter(s=>s.tag==='rect'&&s.stroke!=='none');
+    const captions=new Set((c.requirementRelations??[]).map(e=>'<<'+e.kind+'>>'));
+    const boxes=new Map(),dividers=new Set(),rects=shapes.filter(s=>s.tag==='rect'&&s.stroke!=='none'&&!texts.some(t=>t.group===s.group&&captions.has(t.text)&&encloses(s.box,t.box)));
+    assert.equal(shapes.filter(s=>s.tag==='rect').length,rects.length+(c.requirementRelations??[]).length,'Wrong number of requirement backings');
     const declarations=[...(c.requirements??[]),...(c.requirementElements??[]).map(n=>({...n,kind:'element'}))];
     assert.ok(declarations.length,'Missing requirement node contract');
     assert.equal(rects.length,declarations.length,'Wrong requirement node count');
@@ -1632,7 +1646,13 @@ export function semanticVerdict(c,data) {
     const norm=s=>(s??'').replace(/\s+/g,' ').trim(),names=[...new Set(c.flows.flatMap(([a,b])=>[a,b]))];
     const totals=new Map(names.map(name=>{const total=Math.max(c.flows.filter(([,to])=>to===name).reduce((n,[,,v])=>n+v,0),c.flows.filter(([from])=>from===name).reduce((n,[,,v])=>n+v,0));if(c.nodeTotals?.[name]!==undefined)assert.equal(total,c.nodeTotals[name],'Wrong Sankey node total');return [name,total];}));
     const nodes=shapes.filter(s=>s.tag==='rect'),links=shapes.filter(s=>s.tag==='path'),boxes=new Map();assert.equal(nodes.length,names.length,'Wrong Sankey node count');assert.equal(links.length,c.flows.length,'Wrong Sankey link count');
-    for(const name of names){const expected=norm(name)+' '+totals.get(name),t=texts.find(t=>norm(t.labelText)===expected||norm(t.text)===expected);assert.ok(t,'Missing Sankey node label '+expected);const bar=nodes.find(s=>Math.min(Math.abs(t.x-s.box.x-s.box.w),Math.abs(t.x-s.box.x))<12&&t.y>=s.box.y-1&&t.y<=s.box.y+s.box.h+1);assert.ok(bar,'Missing Sankey bar '+name);boxes.set(name,bar.box);}
+    for(const name of names){
+      const expected=norm(name)+' '+totals.get(name),parts=texts.filter(t=>norm(t.labelText??t.text)===expected);
+      assert.equal(new Set(parts.map(t=>t.index)).size,1,'Missing or ambiguous Sankey node label '+expected);
+      const left=Math.min(...parts.map(t=>t.box.x)),right=Math.max(...parts.map(t=>t.box.x+t.box.w));
+      const adjacent=nodes.filter(({box:b})=>Math.min(Math.abs(left-b.x-b.w),Math.abs(right-b.x))<12&&parts.every(t=>t.y>=b.y-1&&t.y<=b.y+b.h+1));
+      assert.equal(adjacent.length,1,'Missing or ambiguous Sankey bar '+name);boxes.set(name,adjacent[0].box);
+    }
     assert.equal(new Set(boxes.values()).size,names.length,'Sankey nodes share a bar');const unit=boxes.get(names[0]).h/totals.get(names[0]),used=new Set();assert.ok(Number.isFinite(unit)&&unit>0,'Invalid Sankey scale');
     for(const name of names)assert.ok(Math.abs(boxes.get(name).h-totals.get(name)*unit)<1,'Wrong Sankey node height');
     for(const [from,to,value] of c.flows){const a=boxes.get(from),b=boxes.get(to);assert.ok(a.x+a.w<=b.x,'Sankey columns reversed');const link=links.find(s=>!used.has(s)&&Math.abs(s.endpoints[0][0]-a.x-a.w)<1&&s.endpoints[0][1]>=a.y-1&&s.endpoints[0][1]<=a.y+a.h+1&&Math.abs(s.endpoints.at(-1)[0]-b.x)<1&&s.endpoints.at(-1)[1]>=b.y-1&&s.endpoints.at(-1)[1]<=b.y+b.h+1);assert.ok(link,'Sankey endpoints disconnected');used.add(link);assert.ok(Math.abs(link.strokeWidth-value*unit)<1,'Sankey flow width loses data');marks.push({point:[(a.x+a.w+b.x)/2,(link.endpoints[0][1]+link.endpoints.at(-1)[1])/2],kind:'Sankey flow',color:link.stroke});}

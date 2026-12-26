@@ -2,39 +2,30 @@
 import { build } from 'esbuild';
 import { readFile, writeFile, mkdir, mkdtemp, readdir, copyFile, rename, rm } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { brotliCompressSync, constants } from 'node:zlib';
 import JSZip from 'jszip';
-import { mermaidPatches, compatibilityFixes } from './mermaid-compat-patch.mjs';
 const args = process.argv.slice(2);
 if (args.length && (args.length !== 1 || args[0] !== '--release')) throw new Error('Usage: node scripts/build.mjs [--release]');
 const release = args[0] === '--release';
 const pkg = JSON.parse(await readFile('package.json', 'utf8'));
 if (!/^\d+\.\d+\.\d+$/.test(pkg.version)) throw new Error('Use a three-part numeric package version');
 await mkdir('dist', { recursive: true });
-// Chrome rejects module blob workers from opaque origins. The embedded worker
-// has no imports and only exports its already-installed message handler.
-const d2Classic = {
-  sha256: '5dff9284cf00c03eae9d86853e7c7ac454dc31b380bcadcf09221877437c1cba',
-  replacements: [['new Worker(w,{type:"module"})', 'new Worker(w)'], ['export{bw as setupMessageHandler};', '']]
+// Opaque origins cannot reliably start a module worker. Bundle the package's
+// exported worker entry as a classic script, without rewriting library code.
+const d2Worker = await build({ entryPoints: ['@d2lang/d2/worker'], bundle: true, write: false, format: 'iife', target: 'es2022', metafile: true });
+const wasm = await readFile('node_modules/@d2lang/d2/dist/wasm/d2.wasm');
+const define = {
+  D2_WORKER_SOURCE: JSON.stringify(d2Worker.outputFiles[0].text),
+  D2_WASM_BROTLI: JSON.stringify(brotliCompressSync(wasm, {params:{[constants.BROTLI_PARAM_QUALITY]:4}}).toString('base64'))
 };
-const d2Plugin = { name: 'd2-classic-worker', setup(plugin) {
-  plugin.onLoad({filter: /@d2lang\/d2\/dist\/browser\/index\.js$/}, async ({path}) => {
-    let contents = await readFile(path, 'utf8');
-    if (createHash('sha256').update(contents).digest('hex') !== d2Classic.sha256) throw new Error('Unexpected D2 browser bundle');
-    for (const [before, after] of d2Classic.replacements) {
-      if (contents.split(before).length !== 2) throw new Error('Unexpected D2 worker entry');
-      contents = contents.replace(before, after);
-    }
-    return { contents, loader: 'js' };
-  });
-} };
-const worker = await build({ entryPoints: ['src/worker.ts'], bundle: true, write: false, format: 'iife', target: 'es2022', metafile: true, plugins: [...mermaidPatches, d2Plugin] });
 const stlWorker = await build({ entryPoints: ['src/stl-worker.ts'], bundle: true, write: false, format: 'iife', target: 'es2022' });
+const worker = await build({ entryPoints: ['src/worker.ts'], bundle: true, write: false, format: 'iife', target: 'es2022', metafile: true, define });
 // Only the directly linked TeX conversion modules belong in the worker, never loaders or browser UI.
 if (Object.keys(worker.metafile.inputs).some(path => /node_modules\/(?:speech-rule-engine|mj-context-menu|mhchemparser|@mathjax\/mathjax-newcm-font)\//.test(path) || /@mathjax\/src\/mjs\/(?:components\/(?!version\.js$)|output\/|a11y\/|ui\/)/.test(path))) throw new Error('Unexpected math runtime bundled');
 const runtimePackages = new Set(['dompurify']);
-if (!worker.metafile.inputs['node_modules/@d2lang/d2/dist/browser/index.js']) throw new Error('Expected the self-contained D2 browser build');
+if (!d2Worker.metafile.inputs['node_modules/@d2lang/d2/dist/browser/worker.js']) throw new Error('Missing packaged D2 worker');
 const direct = pkg.dependencies;
-for (const input of Object.keys(worker.metafile.inputs)) {
+for (const input of Object.keys({...worker.metafile.inputs, ...d2Worker.metafile.inputs})) {
   const name = input.match(/^node_modules\/((?:@[^/]+\/)?[^/]+)\//)?.[1];
   if (name) runtimePackages.add(name);
   if (name?.startsWith('@mermaid-js/diagram-') && !Object.hasOwn(direct, name)) throw new Error('Unapproved Mermaid plugin bundled');
@@ -91,14 +82,14 @@ for (const browser of ['chrome', 'firefox']) {
     manifest.browser_specific_settings = { gecko: { id: release ? 'markkind@tyrellnexus.com' : 'feasibility@markkind.local', strict_min_version: release ? '160.0' : '153.0', data_collection_permissions: { required: ['none'] } } };
   }
   await writeFile(`${out}/manifest.json`, JSON.stringify(manifest, null, 2) + '\n');
-  let notices = 'Markkind local reader alpha. Apache-2.0.\nBundled third-party notices follow.\nLocal modifications: XY bar zero baselines and zero-inclusive automatic bar ranges; flowchart adjacent edge IDs and independent link markers; Gantt weekday includes; elkjs CommonJS export selection in bundled workers; Kanban closing delimiters; block spans beside edges; bounded Venn and Wardley label separation; Agentflow heading clearance and title gutters; Event Modeling relations painted below existing frames; bounded Sequence label backings and two-tone foregrounds over authored backgrounds. Exact versions, input hashes and changes: scripts/mermaid-xy-patch.mjs and scripts/mermaid-compat-patch.mjs.\n';
-  const elkFix = compatibilityFixes.find(fix => fix.path === 'elkjs/lib/elk-worker.min.js');
-  if (release) notices = notices.replace('Markkind local reader alpha.', `Markkind ${pkg.version}.`);
-  if (!elkFix) throw new Error('Missing ELK source modification notice');
-  notices += '\n=== elkjs source and local modification (EPL-2.0) ===\nThe elkjs source, including this local modification, is made available under EPL-2.0.\nUpstream source: https://github.com/kieler/elkjs/tree/0.12.0\nThe complete local source modification follows. After checking the original file SHA-256, replace before with after exactly once.\n' + JSON.stringify(elkFix, null, 2) + '\n';
+  let notices = `Markkind ${release ? pkg.version : 'local reader alpha'}. Apache-2.0.\nBundled third-party notices follow.\n`;
+  notices += 'Mermaid 13.0.0: https://github.com/mermaid-js/mermaid/tree/4a8460282dc6802e8c818d04d4be116b79d7d48a\n';
+  notices += 'elkjs 0.12.2 (EPL-2.0): https://github.com/kieler/elkjs/tree/0.12.2\n';
   notices += '\n=== @d2lang/d2 0.5.0 (MPL-2.0) ===\nSource and build instructions: https://github.com/d2lang/d2/tree/1e591cbba86e251ab8d4c9f40f316955e31ae2b8/d2js/js\n';
-  notices += 'Local modification under MPL-2.0: use a classic embedded worker. In @d2lang/d2@0.5.0 dist/browser/index.js replace each pair once, first string with second.\n' + JSON.stringify(d2Classic, null, 2) + '\n';
   for (const dep of [...runtimePackages].sort()) {
+    const {version} = JSON.parse(await readFile(`node_modules/${dep}/package.json`, 'utf8'));
+    if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`Non-release runtime dependency: ${dep}@${version}`);
+    notices += `\n${dep}@${version}\n`;
     const names = await readdir(`node_modules/${dep}`);
     const licenses = names.filter(n => /^(license|notice|third[-_ ]party)/i.test(n));
     if (!licenses.length) throw new Error(`Missing dependency notice for ${dep}`);

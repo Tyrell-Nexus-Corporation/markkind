@@ -8,11 +8,10 @@ import { actionReader, fileAccess, reloadPreview } from './launch.mjs';
 import { preparePermission } from './native-permissions.mjs';
 import { center, crop, ink, screenBox } from './r5a-display.mjs';
 import { contrast, defaults } from '../src/theme.ts';
-import { inventory, representatives, syntax, policySyntax, stressCases, fence, pinned, featureCoverage, selectRequiredCases } from './mermaid-qualification-cases.mjs';
+import { inventory, representatives, syntax, policySyntax, stressCases, fence, pinned, runtimeEngine, featureCoverage, selectRequiredCases } from './mermaid-qualification-cases.mjs';
 import { inspectDiagramSVG, semanticVerdict, paintedVerdict, architectureIconSVG, sequenceLabelBacking, sequenceLabelBackgrounds } from './mermaid-semantics.mjs';
 import { upstreamCases, upstreamVariants } from './mermaid-upstream-cases.mjs';
 import { build } from 'esbuild';
-import { mermaidPatches } from '../scripts/mermaid-compat-patch.mjs';
 const sha=s=>createHash('sha256').update(s).digest('hex');
 const labels={flowchart:['Start','Finish'],sequence:['Alice','Bob','Hello'],class:['Animal','Duck','eat'],state:['Ready'],er:['CUSTOMER','ORDER','places'],pie:['Fruit','Apple','Pear'],gantt:['Harbor schedule','Task'],xychart:['Jan','Feb','Mar']};
 export function labelOCRIndex(data,indexes,requested,labels){
@@ -141,7 +140,7 @@ export async function mermaidQualificationVisual({name,s,f,report},ui) {
   const policyCases=policySyntax.map(c=>({...c,source:c.source.replaceAll('https://example.invalid',f.base+'/mermaid-policy-probe')}));
   const target=[...(['full','inventory'].includes(scope)?inventory:[]),...(['full','representatives'].includes(scope)?representatives:[]),...(['full','syntax'].includes(scope)?syntaxCases:[]),...(['full','upstream'].includes(scope)?[...upstreamCases,...upstreamVariants,...policyCases]:[])];
   const selected=selectRequiredCases(target,caseFilter);
-  report.qualification={scope,caseFilter,expectedCaseIDs:selected.map(c=>c.id),pinned,localOnly:true,matrix:[],syntax:[],upstream:[],profileControls:[],stress:[],findings:[],featureCoverage:featureCoverage()};
+  report.qualification={scope,caseFilter,expectedCaseIDs:selected.map(c=>c.id),pinned:runtimeEngine,syntaxReference:pinned,localOnly:true,matrix:[],syntax:[],upstream:[],profileControls:[],stress:[],findings:[],featureCoverage:featureCoverage()};
   report.fixtureRequests=f.requests;
   const front=async p=>{if(name==='chrome')await p.bringToFront();else await p.focus();await preparePermission(s,name);};
   const press=async(p,sel)=>{await p.evaluate(sel=>{const e=document.querySelector(sel);for(let p=e.parentElement;p;p=p.parentElement)if(p instanceof HTMLDetailsElement)p.open=true;e.scrollIntoView({block:'center',behavior:'instant'});},sel);center(await screenBox(p,sel),click);};
@@ -481,7 +480,7 @@ export async function mermaidQualificationVisual({name,s,f,report},ui) {
       if(compare)await frame.evaluate(()=>{const Native=Worker;window.mmWire=null;window.Worker=class extends Native{constructor(...a){super(...a);window.Worker=Native;this.addEventListener('message',e=>{if(e.data.kind==='result')window.mmWire=e.data.mermaid;});}};});
       await refresh(documentFor(batch));
       if(compare){
-        const built=await build({stdin:{contents:"export {renderMermaid} from './src/mermaid';",resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'browser',plugins:mermaidPatches});
+        const built=await build({stdin:{contents:"export {renderMermaid} from './src/mermaid';",resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'browser'});
         const node=await import('data:text/javascript;base64,'+Buffer.from(built.outputFiles[0].contents).toString('base64'));
         const expected=await node.renderMermaid(batch.map(c=>c.source)),actual=await frame.evaluate(()=>window.mmWire);
         assertWireLabels(await frame.evaluate(wireLabelParts,actual),await frame.evaluate(wireLabelParts,expected));

@@ -90,8 +90,8 @@ const colors={lightgrey:'#d3d3d3',grey:'#808080',red:'#ff0000',white:'#ffffff'};
 const hex=color=>colors[color]??color;
 // Pinned default/dark Gantt theme rules, not colors learned from the bars under test.
 const themes={
-  '#333333':{paper:'#fcfbf8',band:'#f9ffec',base:'#ececff',border:'#c9c9d9',active:'#ffffff',done:'#d3d3d3'},
-  '#cccccc':{paper:'#202123',band:'#201f1f',base:'#1f2020',border:'#4c4d4d',active:'#595c5c',done:'#474949'}
+  '#1f2240':{paper:'#fcfbf8',band:'#b5b7ee',base:'#cccccc',border:'#6a6fdc',active:'#ffffff',done:'#d3d3d3'},
+  '#e8e9f7':{paper:'#202123',band:'#7276ca',base:'#1f2020',border:'#8a8ff5',active:'#595c5c',done:'#3d4181'}
 };
 function mix(back,front,opacity) {
   return '#'+[1,3,5].map(i=>Math.round(parseInt(back.slice(i,i+2),16)*(1-opacity)+parseInt(front.slice(i,i+2),16)*opacity).toString(16).padStart(2,'0')).join('');

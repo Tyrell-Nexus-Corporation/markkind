@@ -4,14 +4,13 @@ import test from 'node:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parseEventModel } from '@mermaid-js/diagram-eventmodeling';
+import { parseEventModel } from '@mermaid-js/diagram-eventmodeling/language';
 import puppeteer from 'puppeteer-core';
 import { build } from 'esbuild';
 import { radarVerdict, eventModelVerdict } from './mermaid-radar-event-semantics.mjs';
 
 const root=process.env.MARKKIND_REPOSITORY??join(import.meta.dirname,'..');
-const [{mermaidPatches},{inventory,representatives,syntax},{inspectDiagramSVG,isColorBlend,isBorderBlend}]=await Promise.all([
-  import(join(root,'scripts/mermaid-compat-patch.mjs')),
+const [{inventory,representatives,syntax},{inspectDiagramSVG,isColorBlend,isBorderBlend}]=await Promise.all([
   import(join(root,'tests/mermaid-qualification-cases.mjs')),
   import(join(root,'tests/mermaid-semantics.mjs'))
 ]);
@@ -224,7 +223,7 @@ test('Radar and Event Modeling native paint and semantic checks', {timeout:18000
   assert.deepEqual([...cases.keys()].sort(),[I,'radar-beta','radar-beta:','radar-beta :',H,R,P,E,A].sort());
   const buildOne=(contents,options)=>build({stdin:{contents,resolveDir:root},write:false,bundle:true,platform:'browser',target:'es2022',...options});
   const [worker,sanitizer]=await Promise.all([
-    buildOne("import {renderMermaid} from './src/mermaid'; self.onmessage=async ({data})=>self.postMessage(await renderMermaid([data]));",{format:'iife',plugins:mermaidPatches}),
+    buildOne("import {renderMermaid} from './src/mermaid'; self.onmessage=async ({data})=>self.postMessage(await renderMermaid([data]));",{format:'iife'}),
     buildOne("export {sanitizeDiagram} from './src/svg';",{format:'iife',globalName:'MarkkindSVG'})
   ]);
   const profile=await mkdtemp(join(tmpdir(),'chrome-radar-event-'));let browser;

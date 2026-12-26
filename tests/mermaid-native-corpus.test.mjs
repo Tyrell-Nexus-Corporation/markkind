@@ -6,7 +6,6 @@ import puppeteer from 'puppeteer-core';
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { mermaidPatches } from '../scripts/mermaid-compat-patch.mjs';
 import { inventory, representatives, syntax, policySyntax } from './mermaid-qualification-cases.mjs';
 import { upstreamCases, upstreamVariants } from './mermaid-upstream-cases.mjs';
 import { inspectDiagramSVG, semanticVerdict } from './mermaid-semantics.mjs';
@@ -21,22 +20,31 @@ test('complete qualification corpus passes native-worker SVG semantics in both p
   const profile=await mkdtemp(join(tmpdir(),'markkind-native-corpus-'));
   const rows=[];let browser;
   try{
-    const worker=await build({stdin:{contents:"import {renderMermaid} from './src/mermaid'; self.onmessage=async({data})=>self.postMessage(await renderMermaid([data]));",resolveDir:process.cwd()},bundle:true,write:false,format:'iife',platform:'browser',target:'es2022',plugins:mermaidPatches});
+    const worker=await build({stdin:{contents:"import 'elkjs/lib/elk-worker.min.js'; import {renderMermaid} from './src/mermaid'; self.onmessage=async({data})=>self.postMessage(await renderMermaid([data]));",resolveDir:process.cwd()},bundle:true,write:false,format:'iife',platform:'browser',target:'es2022'});
     const sanitizer=await build({entryPoints:['src/svg.ts'],bundle:true,write:false,format:'iife',globalName:'sanitizer',platform:'browser'});
     browser=await puppeteer.launch({executablePath:'/usr/bin/google-chrome-stable',headless:true,pipe:true,userDataDir:profile});
     const page=await browser.newPage();await page.setOfflineMode(true);await page.addScriptTag({content:sanitizer.outputFiles[0].text});
+    // Transfer the immutable bundle once. Each input still gets an isolated, disposable worker.
+    const url=await page.evaluate(code=>URL.createObjectURL(new Blob([code],{type:'text/javascript'})),worker.outputFiles[0].text);
     for(const c of cases)await t.test(c.id,async t=>{
-      const [result]=await page.evaluate((code,source)=>new Promise((resolve,reject)=>{
-        const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'})),w=new Worker(url);
-        const dispose=()=>{clearTimeout(timer);w.terminate();URL.revokeObjectURL(url);};
-        const timer=setTimeout(()=>{dispose();reject(Error('Native worker deadline'));},10000);
-        w.onmessage=e=>{dispose();resolve(e.data);};w.onerror=e=>{dispose();reject(Error(e.message));};w.postMessage(source);
-      }),worker.outputFiles[0].text,c.source);
-      if(c.expected==='fallback'){
-        assert.equal(result.kind,'error');assert.match(result.message,/Source retained/i);
-        rows.push({id:c.id,expected:'fallback',outcome:'passed'});return;
+      let result;
+      try {
+        [result]=await page.evaluate((url,source)=>new Promise((resolve,reject)=>{
+          const w=new Worker(url);
+          const dispose=()=>{clearTimeout(timer);w.terminate();};
+          const timer=setTimeout(()=>{dispose();reject(Error('Native worker deadline'));},10000);
+          w.onmessage=e=>{dispose();resolve(e.data);};w.onerror=e=>{dispose();reject(Error(e.message));};w.postMessage(source);
+        }),url,c.source);
+        if(c.expected==='fallback'){
+          assert.equal(result.kind,'error');assert.match(result.message,/Source retained/i);
+          rows.push({id:c.id,expected:'fallback',outcome:'passed'});return;
+        }
+        assert.equal(result.kind,'svg',JSON.stringify(result));
+      } catch(error) {
+        const evidence=`${String(rows.length+1).padStart(4,'0')}.json`;
+        rows.push({id:c.id,expected:c.expected,outcome:'failed',error:String(error),evidence});
+        await writeFile(join(out,evidence),JSON.stringify({fixture:c,result,error:String(error)},null,2)+'\n');throw error;
       }
-      assert.equal(result.kind,'svg',JSON.stringify(result));
       for(const palette of ['light','dark'])await t.test(palette,async()=>{
         const row={id:c.id,palette,outcome:'untested'};rows.push(row);let svg,data;
         try{
@@ -72,6 +80,7 @@ test('complete qualification corpus passes native-worker SVG semantics in both p
         }
       });
     });
+    await page.evaluate(url=>URL.revokeObjectURL(url),url);
   }finally{
     await writeFile(join(out,'report.json'),JSON.stringify({scope:'Native semantic preflight, not installed acceptance',expectedCases:cases.length,rows},null,2)+'\n');
     console.log(out+'/report.json');
@@ -88,6 +97,10 @@ test('directed connections touch the diamond outline, not its bounding rectangle
     path([[125,75],[230,75]],3),path([[250,75],[230,70],[230,80]],3,true)
   ]};
   assert.equal(semanticVerdict(c,data).length,1);
+  const missing=structuredClone(data);missing.shapes.pop();
+  assert.throws(()=>semanticVerdict(c,missing),/Missing or ambiguous directed connection/);
+  const gap=structuredClone(data);gap.shapes[2].endpoints[1]=[220,75];
+  assert.throws(()=>semanticVerdict(c,gap),/Missing or ambiguous directed connection/);
   const detached=structuredClone(data);detached.shapes[2].endpoints[0]=[150,75];
   assert.throws(()=>semanticVerdict(c,detached),/Missing or ambiguous directed connection/);
   const reversed=structuredClone(data);reversed.shapes[2].endpoints[1]=[270,75];reversed.shapes[3].endpoints=[[250,75],[270,70],[270,80]];

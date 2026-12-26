@@ -5,11 +5,10 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import puppeteer from 'puppeteer-core';
-import { parseRailroad } from '@mermaid-js/diagram-railroad';
-import { mermaidPatches } from '../scripts/mermaid-compat-patch.mjs';
+import { parseRailroad } from '@mermaid-js/diagram-railroad/language';
 import { railroadKeyVerdict } from './mermaid-semantics.mjs';
 
-const built = await build({stdin:{contents:"export {railroadRepetitionKey} from './src/railroad-counts'; export {isMermaidResults,isRailroadKey,MAX_RAILROAD_KEY} from './src/diagram-policy'; export {renderMermaid} from './src/mermaid';",resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'browser',plugins:mermaidPatches});
+const built = await build({stdin:{contents:"export {railroadRepetitionKey} from './src/railroad-counts'; export {isMermaidResults,isRailroadKey,MAX_RAILROAD_KEY} from './src/diagram-policy'; export {renderMermaid} from './src/mermaid';",resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'browser'});
 const { railroadRepetitionKey, isMermaidResults, isRailroadKey, MAX_RAILROAD_KEY, renderMermaid } = await import('data:text/javascript;base64,'+Buffer.from(built.outputFiles[0].text+'\n//# sourceURL=markkind-railroad-counts.test-bundle.mjs').toString('base64'));
 const source = expression => 'railroad-abnf-beta\nr = '+expression+' ;';
 const row = (expression,min,max,rule='r') => ({rule,expression,min,max});

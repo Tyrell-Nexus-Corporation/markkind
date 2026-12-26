@@ -1,5 +1,6 @@
 // Source-owned graph contracts supplement the shared label and directed-edge checks.
 import assert from 'node:assert/strict';
+import {parseFlowchart} from '@mermaid-js/diagram-flowchart/language';
 import {sameWrappedLabel} from './mermaid-labels.mjs';
 
 const center=b=>[b.x+b.w/2,b.y+b.h/2];
@@ -249,9 +250,18 @@ export function graphVerdict(c,data){
   }
   if(c.curvedEdge){
     const {from,to,curve}=c.curvedEdge,stem=edgePath(from,to),curved=stem.commands.filter(k=>!['M','L'].includes(k.op));
+    // Linear and step routes can coincide. Verify the selected interpolation independently.
+    assert.equal(parseFlowchart(c.source).model.edges[2].interpolate,curve,'Wrong authored interpolation');
     // The pinned renderer maps the smooth names to one cubic family. Step variants
     // share their result on orthogonal routes; this fixture asserts their actual turns.
-    const op=curve==='linear'?'L':curve==='rounded'?'A':curve.startsWith('step')?'Q':'C';
+    const step=curve.startsWith('step'),op=curve==='linear'||step?'L':curve==='rounded'?'A':'C';
+    if(step){
+      assert.equal(stem.commands.map(k=>k.op).join(''),'MLLLLL','Missing step turns');
+      for(const [i,p] of stem.endpoints.slice(1).entries()){
+        const q=stem.endpoints[i],fixed=i%2?0:1;
+        assert.ok(near(p[fixed],q[fixed])&&Math.abs(p[1-fixed]-q[1-fixed])>1,'Collapsed or diagonal step');
+      }
+    }
     if(op==='L')assert.equal(curved.length,0,'Linear route gained curves');
     else{assert.equal(curved.length,4,'Missing nonlinear turns');assert.ok(curved.every(k=>k.op===op),'Wrong interpolation family '+curve);}
     assert.ok(Math.max(...stem.endpoints.map(p=>p[1]))-Math.min(...stem.endpoints.map(p=>p[1]))>10,'Curve fixture lost its nonlinear route');
