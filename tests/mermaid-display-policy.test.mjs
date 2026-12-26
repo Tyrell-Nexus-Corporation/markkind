@@ -10,7 +10,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
-import { mermaidPatches } from '../scripts/mermaid-compat-patch.mjs';
 import { syntax } from './mermaid-qualification-cases.mjs';
 
 test('translucent border checks require stroke ink rather than fill/paper blends',()=>{
@@ -370,7 +369,7 @@ test('OCR does not extend a label crop beyond its own backing',async t=>{
 
 test('filled points, translucent frames and fractional chevrons retain effective pixel negatives',async t=>{
   const dir=await mkdtemp(join(tmpdir(),'markkind-mark-pixels-'));t.after(()=>rm(dir,{recursive:true,force:true}));
-  const worker=await build({stdin:{contents:"import {renderMermaid} from './src/mermaid';self.onmessage=async({data})=>self.postMessage(await renderMermaid([data]));",resolveDir:process.cwd()},bundle:true,write:false,format:'iife',platform:'browser',plugins:mermaidPatches});
+  const worker=await build({stdin:{contents:"import {renderMermaid} from './src/mermaid';self.onmessage=async({data})=>self.postMessage(await renderMermaid([data]));",resolveDir:process.cwd()},bundle:true,write:false,format:'iife',platform:'browser'});
   const sanitizer=await build({entryPoints:['src/svg.ts'],bundle:true,write:false,format:'iife',globalName:'sanitizer',platform:'browser'});
   const browser=await puppeteer.launch({executablePath:'/usr/bin/google-chrome-stable',headless:true,pipe:true});
   try{

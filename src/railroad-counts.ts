@@ -1,5 +1,5 @@
 // Worker-only extraction from the pinned parser's original-source ranges.
-import { parseRailroad, type RailroadExpressionNode } from '@mermaid-js/diagram-railroad';
+import { parseRailroad, type RailroadExpressionNode } from '@mermaid-js/diagram-railroad/language';
 import { isRailroadKey, MAX_MERMAID_SOURCE, type RailroadKeyRow } from './diagram-policy';
 
 export function railroadRepetitionKey(source: string): RailroadKeyRow[] | undefined {

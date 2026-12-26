@@ -61,7 +61,7 @@ export function sanitizeDiagram(value: string): DiagramImage {
         else node.removeAttribute(name);
         continue;
       }
-      if (['class','role','aria-label','aria-labelledby','aria-describedby','aria-roledescription','aria-hidden','data-id','data-ast','data-mermaid-version','data-venn-sets'].includes(name)) { node.removeAttribute(name); continue; }
+      if (['class','role','aria-label','aria-labelledby','aria-describedby','aria-roledescription','aria-hidden','data-id','data-ast','data-color-id','data-mermaid-version','data-venn-sets'].includes(name)) { node.removeAttribute(name); continue; }
       if (name === 'style') {
         if (node.localName === 'g' && text === 'mix-blend-mode:multiply') continue;
         if (node !== root || !/^max-width:\s*\d+(?:\.\d+)?px;?$/.test(text)) throw new Error('Unsupported SVG CSS');

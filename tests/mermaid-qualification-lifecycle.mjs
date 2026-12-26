@@ -55,7 +55,7 @@ export async function mermaidLifecycle(ctx) {
     const NativeWorker=Worker,NativeBlob=Blob;window.mmTicks=0;window.mmStopped=0;window.mmStopAt=0;window.mmProbe=undefined;window.releaseMM=undefined;window.mmReplayed=0;window.mmHandlerReplayed=0;
     if(kind==='loop'||kind==='network')window.Blob=class extends NativeBlob{constructor(parts,options){
       if(options?.type==='text/javascript'&&typeof parts[0]==='string'){
-        const marker=kind==='loop'?'const queued = skipped.length;':parts[0].match(/const \w+ = parseDocument\d*\(\w+, \w+\.profile\);/)?.[0];
+        const marker=kind==='loop'?parts[0].match(/const \w+ = \w+\.skipped\.length;(?=\s*const \w+ = drawWith\d*\()/)?.[0]:parts[0].match(/const \w+ = parseDocument\d*\(\w+, \w+\.profile\);/)?.[0];
         if(!marker||parts[0].split(marker).length!==2)throw Error('Unique actual Mermaid entry missing');
         const loop='let beat=performance.now();while(true){if(performance.now()-beat>25){self.postMessage({kind:"mm-tick"});beat=performance.now();}}';
         const network=`let denied=false;try{await fetch(${JSON.stringify(base+'/mermaid-worker-probe')});}catch{denied=true;}self.postMessage({kind:'mm-probe',denied,dom:typeof document!=='undefined',api:typeof chrome!=='undefined'&&!!chrome.runtime});`;
@@ -120,7 +120,7 @@ export async function mermaidLifecycle(ctx) {
   check('repeated failure/recovery and held updates do not accumulate workers or blob URLs',cleanup.workers===0&&cleanup.urls===0&&cleanup.peak===1&&cleanup.created>10,cleanup);report.qualification.lifecycle=cleanup;
   // A second source/reader has its own workers, settings, source and diagram state.
   const otherFile=join(dirname(f.file),'other-mermaid.md'),otherRaw='# Other document\n\n'+fence('pie\n"Separate" : 1');await writeFile(otherFile,otherRaw);
-  const otherLocal=await s.browser.newPage();await otherLocal.goto(pathToFileURL(otherFile).href);await otherLocal.waitForFunction(()=>document.body.hidden);
+  const otherLocal=await s.browser.newPage();await otherLocal.goto(pathToFileURL(otherFile).href);await otherLocal.waitForFunction(()=>document.body?.hidden===true);
   const other=await actionReader(s,name,otherLocal,undefined,async()=>{await front(otherLocal);key('alt+shift+k');});await ctx.ready(other);const otherFrame=await other.renderer();
   await front(page);await profile('commonmark');await press(page,'#close');
   check('closing/profile changes in one reader do not affect the other document',await otherFrame.evaluate(()=>document.querySelector('h1').textContent==='Other document'&&document.querySelector('.mermaid-image')?.complete)&&await other.evaluate(()=>document.querySelector('#profile').value)==='github');await front(other);await capture('two-documents-isolated');await other.close();await otherLocal.close();

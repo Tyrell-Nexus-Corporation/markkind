@@ -36,6 +36,8 @@ Chrome lets a busy nested worker run for about two seconds after it is told to s
 
 ## Builds
 
-`scripts/build.mjs` bundles the fixed worker graph, applies hash-pinned in-memory corrections, derives runtime notices from bundle inputs, and writes sorted archives with fixed timestamps. Each browser is built in a fresh temporary directory before its output directory is replaced. Release identity affects manifests, icons, notices, and the reader version badge, not runtime authority.
+`scripts/build.mjs` bundles the fixed worker graph, derives runtime notices from bundle inputs, and writes sorted archives with fixed timestamps. Each browser is built in a fresh temporary directory before its output directory is replaced. Release identity affects manifests, icons, notices, and the reader version badge, not runtime authority.
+
+`src/worker.ts` loads ELK before installing the document message handler. `src/diagram-source.ts` adapts rendering inputs without changing the source disclosure. `src/xy-bars.ts` aligns one-sided bars with the nearest labelled tick before SVG validation. `src/d2-client.ts` sends the bundled Brotli-compressed WebAssembly to D2's published worker entry, bundled as a classic script for opaque frames. Neither worker loads vendor code from the network.
 
 The full installed tests exercise actual Chrome and Firefox with disposable profiles. Full-display captures include browser chrome and native prompts. A successful unit test or webpage rendering is not proof of packaged behavior.

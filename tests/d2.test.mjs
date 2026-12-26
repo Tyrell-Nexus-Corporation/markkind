@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 const bundle = await build({
   stdin: { contents: "export {parseDocument} from './src/markdown'; export {renderD2} from './src/d2'; export {isD2Results} from './src/diagram-policy';", resolveDir: process.cwd() },
   bundle: true, write: false, format: 'esm', platform: 'browser',
-  plugins: [{name:'native-d2',setup(b){b.onResolve({filter:/^@d2lang\/d2$/},()=>({path:import.meta.resolve('@d2lang/d2'),external:true}));}}]
+  plugins: [{name:'native-d2',setup(b){b.onResolve({filter:/^\.\/d2-client$/},()=>({path:import.meta.resolve('@d2lang/d2'),external:true}));}}]
 });
 const {parseDocument,renderD2,isD2Results} = await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
 const block = source => '```d2\n'+source+'\n```\n\n';

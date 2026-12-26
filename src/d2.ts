@@ -1,5 +1,6 @@
 // The pinned browser package embeds its own WASM and starts a disposable worker.
-import { D2 } from '@d2lang/d2';
+import { D2 } from './d2-client';
+import { isRecord } from './policy';
 import { MAX_D2, MAX_D2_SOURCE, MAX_SVG, MAX_SVG_JOB, type D2Result } from './diagram-policy';
 
 export async function renderD2(sources: string[]): Promise<D2Result[]> {
@@ -19,12 +20,14 @@ export async function renderD2(sources: string[]): Promise<D2Result[]> {
         // String input supplies one virtual file only. Never resolve imports or assets.
         const { diagram } = await engine.compile(source, { layout: 'dagre', animateDuration: 0 });
         // Check effective configuration, not words in labels or comments.
+        if (!isRecord(diagram) || !Array.isArray(diagram.shapes) || !Array.isArray(diagram.connections)) continue;
         const config = diagram.config;
+        if (config != null && !isRecord(config)) continue;
         if (config && Object.entries(config).some(([key, value]) => value != null &&
             !(key === 'sketch' && value === false) && !(['themeID', 'animateDuration'].includes(key) && value === 0))) continue;
         if (!diagram.shapes.length || diagram.shapes.length > 128 || diagram.connections.length > 256 ||
-            diagram.layers?.length || diagram.scenarios?.length || diagram.steps?.length || diagram.legend ||
-            [diagram.root, ...diagram.shapes, ...diagram.connections].some(item => item.icon || item.link || item.tooltip || item.animated || ('language' in item && item.language))) continue;
+            [diagram.layers, diagram.scenarios, diagram.steps].some(list => list != null && (!Array.isArray(list) || list.length)) || diagram.legend ||
+            [diagram.root, ...diagram.shapes, ...diagram.connections].some((item: unknown) => !isRecord(item) || item.icon || item.link || item.tooltip || item.animated || ('language' in item && item.language))) continue;
         const render = (themeID: number) => engine.render(diagram, { themeID, noXMLTag: true, pad: 24, sketch: false, animateInterval: 0 });
         const light = await render(0);
         if (light.length > MAX_SVG || light.length > remaining) continue;

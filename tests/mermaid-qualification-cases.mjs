@@ -1,6 +1,9 @@
 // Qualification data. Expectations describe source semantics, not snapshots of engine output.
 import { readFileSync } from 'node:fs';
 export const pinned = { version: '13.0.0-alpha.3', commit: 'beaa8010fc218d7db123ec4084ca987964acf9c2', registrySHA256: 'e830042ccf190e87f6bc57a3423bf4a5d9e3310f0d9385a1d502d43bc2a5004f' };
+// Keep the original reference corpus pinned; Info reports the running engine.
+export const runtimeEngine = { version: '13.0.0', registrySHA256: 'df9c136986637f0ff9adc23cd7dcab57dfdc7ae20d20cc422fa924c85da51d5f' };
+const engineVersion = runtimeEngine.version;
 const originalFamilies = ['flowchart', 'sequence', 'class', 'state', 'er', 'pie', 'gantt'];
 export const fence = source => '```mermaid\n' + source + '\n```\n';
 const safeSyntaxCorpus=JSON.parse(readFileSync(new URL('./fixtures/mermaid-safe-syntax.json',import.meta.url),'utf8'));
@@ -8,7 +11,12 @@ const styleSyntaxCorpus=JSON.parse(readFileSync(new URL('./fixtures/mermaid-styl
 // An out-of-domain today marker never enters style validation. Keep its task around the real clock.
 const dateStart=new Date(Date.now()-24*60*60*1000).toISOString().slice(0,10);
 const withDateWindow=c=>c.dateWindow?{...c,source:c.source.replaceAll('__DATE_START__',dateStart)}:c;
-export const safeSyntax=[...safeSyntaxCorpus.cases,...styleSyntaxCorpus.cases].map(c=>({...withDateWindow(c),syntaxCase:true}));
+export const safeSyntax=[...safeSyntaxCorpus.cases,...styleSyntaxCorpus.cases].map(c=>({
+  ...withDateWindow(c),syntaxCase:true,
+  ...(c.family==='info'?{version:engineVersion,labels:[engineVersion]}:{}),
+  // Stable v13 preserves spaces in unquoted titles. Keep the alpha evidence intact.
+  ...(c.id==='xy-title-only-default-data'?{title:'Default axes',labels:['Default axes',c.xTitle,c.yTitle]}:{})
+}));
 export const policySyntax=[...safeSyntaxCorpus.policyCases,...styleSyntaxCorpus.policyCases].map(c=>({...withDateWindow(c),policyCase:true,keyword:c.source.startsWith('---')?'config':c.source.split(/[\s:]/)[0]}));
 export const representatives = [
   { id: 'flowchart', family: 'flowchart', source: 'flowchart LR\nA[Start] --> B{Ready}\nB -->|yes| C[Ship]\nB -->|no| D[Wait]\nD --> B', labels: ['Start','Ready','Ship','Wait','yes','no'], relations: [['Start','Ready'],['Ready','Ship'],['Ready','Wait'],['Wait','Ready']] },
@@ -62,7 +70,7 @@ const expectations = {
   packet:{labels:['Header','Body'],packetFields:[['Header',0,7],['Body',8,15]]},
   eventmodeling:{labels:['Cart','AddItem','Added'],frames:['Cart','AddItem','Added'],eventFrames:[{id:'01',keyword:'ui',name:'Cart',sources:[]},{id:'02',keyword:'cmd',name:'AddItem',sources:[],inferredFromPrevious:true},{id:'03',keyword:'evt',name:'Added',sources:[],inferredFromPrevious:true}],entities:[],dataBlocks:[],gwts:[],absentRelations:[['01','03']]},
   ishikawa:{labels:['Problem','Cause A'],effect:{label:'Problem'},causes:[{label:'Cause A',parent:null,children:[]}]},railroad:{labels:['digit','0'],railroadTerminal:'0',railroadRules:[{name:'digit',tree:['terminal','0']}]},
-  wardley:{labels:['A'],wardleyNodes:[['A',.5,.5]]},cynefin:{labels:['Research','Standard'],domains:[{domain:'complex',items:['Research']},{domain:'clear',items:['Standard']}],transitions:[]},info:{labels:[pinned.version],version:pinned.version,showInfo:true}
+  wardley:{labels:['A'],wardleyNodes:[['A',.5,.5]]},cynefin:{labels:['Research','Standard'],domains:[{domain:'complex',items:['Research']},{domain:'clear',items:['Standard']}],transitions:[]},info:{labels:[engineVersion],version:engineVersion,showInfo:true}
 };
 const baselineRules={
   flowchart:['headerDir','Chain','plainNode','Link'],agentflow:['headerDir','Chain','plainNode','Link'],

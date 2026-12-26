@@ -219,9 +219,13 @@ export function eventModelVerdict(c,{texts,shapes,viewBox}){
     const a=frameShapes.get(from)?.box,b=frameShapes.get(to)?.box;
     assert.ok(a&&b&&a!==b,'Event model unknown/unsupported relation endpoints '+from+' -> '+to);
     if(byId.get(from).lane===byId.get(to).lane)return [[right(a),center(a)[1]],[b.x,center(b)[1]]];
-    const down=b.y>a.y;return [[a.x+a.w*2/3,down?bottom(a):a.y],[b.x+b.w/3,down?b.y:bottom(b)]];
+    // Stable v13 spreads outgoing legs and detours around intervening frames.
+    // Match the authored pair of facing sides, not a fixed fraction of each width.
+    const down=b.y>a.y;
+    return [{box:a,y:down?bottom(a):a.y},{box:b,y:down?b.y:bottom(b)}];
   };
-  const joins=(s,[a,b])=>s.endpoints.length>=2&&near(s.endpoints[0],a)&&near(s.endpoints.at(-1),b);
+  const touches=(p,side)=>Array.isArray(side)?near(p,side):p[0]>side.box.x&&p[0]<right(side.box)&&near(p,[p[0],side.y]);
+  const joins=(s,[a,b])=>s.endpoints.length>=2&&touches(s.endpoints[0],a)&&touches(s.endpoints.at(-1),b);
   for(const [from,to] of c.absentRelations??[]){
     const end=anchors(from,to);
     assert.ok(!stems.some(s=>joins(s,end)),'Event model forbidden relation '+from+' -> '+to);

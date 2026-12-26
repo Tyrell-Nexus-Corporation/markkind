@@ -20,9 +20,9 @@ MathJax 4.1.3 converts the bundled TeX subset into native MathML in the worker. 
 
 ## Mermaid
 
-The engine is exactly `mermaid@13.0.0-alpha.3`, tagged commit `beaa8010fc218d7db123ec4084ca987964acf9c2`, with individually pinned first-party plugins and ELK. The [corrections](mermaid-xy-patch.md) are part of the maintained source, not automatic upstream updates.
+The local candidate uses `mermaid@13.0.0` with individually pinned plugins and ELK. The [preview corrections](mermaid-xy-patch.md) and archived syntax fixtures refer to `13.0.0-alpha.3`, commit `beaa8010fc218d7db123ec4084ca987964acf9c2`. The candidate does not apply those vendor patches.
 
-The versioned contract covers all 32 pinned family IDs, aliases, fixed layouts, and selected safe syntax. `tests/mermaid-qualification-cases.mjs`, `tests/fixtures/mermaid-safe-syntax.json`, and the attributed upstream cases define the actual contract. A family being supported does not imply every possible input is supported.
+The compatibility target remains the original 32 families and 37 detection entries. Stable Mermaid adds `c4beta`, `json`, `yaml`, and `zenuml` to its registry. Those additions are outside this target. `tests/mermaid-qualification-cases.mjs`, `tests/fixtures/mermaid-safe-syntax.json`, and the attributed upstream cases define the contract. Qualification is incomplete. Mixed flowchart markers, sequence contrast on authored backgrounds, and overlapping Venn and Wardley labels remain open.
 
 Configuration directives, Mermaid front matter, executable content, external resources, and unsafe output retain source with a diagnostic. SVG is checked and displayed as an inert image, never injected inline. Both palettes are generated atomically. Wide diagrams retain readable natural size and scroll horizontally. Treemap values and exact ABNF repetition counts have bounded text keys where needed.
 
