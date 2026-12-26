@@ -4,7 +4,7 @@ import { wireLabelParts, assertWireLabels } from './mermaid-labels.mjs';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
-import { actionReader, fileAccess } from './launch.mjs';
+import { actionReader, fileAccess, reloadPreview } from './launch.mjs';
 import { preparePermission } from './native-permissions.mjs';
 import { center, crop, ink, screenBox } from './r5a-display.mjs';
 import { contrast, defaults } from '../src/theme.ts';
@@ -173,9 +173,11 @@ export async function mermaidQualificationVisual({name,s,f,report},ui) {
   }
   async function mode(value){await press(page,'#theme');key(value==='light'?'Home':'End');key('Return');await frame.waitForFunction(m=>document.documentElement.dataset.theme===m,{},value);}
   async function refresh(raw){
+    // Read the job first: live reload can render the new file before Refresh is pressed.
+    const before=view==='reader'?(await facts(page)).stamp.job:0;
     source=raw;await writeFile(f.file,source);
-    if(view==='preview'){await front(local);key('ctrl+r');await local.waitForFunction(()=>document.body.hidden);frame=await previewFrame();}
-    else {const before=(await facts(page)).stamp.job;await press(page,'#refresh');await page.waitForFunction(j=>document.querySelector('#status').textContent==='Rendered'&&JSON.parse(document.querySelector('#diagnostics').textContent).stamp.job>j,{},before);if(await page.evaluate(()=>document.querySelector('#pause').textContent.startsWith('Pause')))await press(page,'#pause');}
+    if(view==='preview'){await front(local);await reloadPreview(local,()=>key('ctrl+r'));frame=await previewFrame();}
+    else {await press(page,'#refresh');await page.waitForFunction(j=>document.querySelector('#status').textContent==='Rendered'&&JSON.parse(document.querySelector('#diagnostics').textContent).stamp.job>j,{},before);if(await page.evaluate(()=>document.querySelector('#pause').textContent.startsWith('Pause')))await press(page,'#pause');}
     await frame.waitForFunction(()=>document.querySelector('#healthy-tail'));
   }
   async function profile(value){

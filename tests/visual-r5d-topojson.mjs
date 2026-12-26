@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
-import { actionReader, fileAccess } from './launch.mjs';
+import { actionReader, fileAccess, reloadPreview } from './launch.mjs';
 import { preparePermission } from './native-permissions.mjs';
 import { center, crop, ink, screenBox } from './r5a-display.mjs';
 import { contrast } from '../src/theme.ts';
@@ -207,11 +207,11 @@ export async function topoJSONVisual({name,s,f,report},ui) {
   check('late worker output cannot reopen a closed document',await frame.evaluate(()=>!document.querySelector('.geojson-image')&&document.querySelector('#document').textContent.includes('Document stopped')));await capture('late-result-closed');
 
   const offline=async(p,on)=>{if(name==='chrome')await p.setOfflineMode(on);else{await p.driver.setContext('chrome');try{await p.driver.executeScript('Services.io.offline=arguments[0]',on);}finally{await p.driver.setContext('content');}}};
-  await writeFile(f.file,normal);await offline(local,true);await front(local);key('ctrl+r');await local.waitForFunction(()=>document.body.hidden);page=local;frame=await previewFrame();
+  await writeFile(f.file,normal);await offline(local,true);await front(local);await reloadPreview(local,()=>key('ctrl+r'));page=local;frame=await previewFrame();
   check('direct preview is offline before fresh geometry',await local.evaluate(()=>!navigator.onLine));await mode('light');await geometry('offline-preview','light');
-  await writeFile(f.file,'# Shared districts offline\n\n'+block(shared));key('ctrl+r');await local.waitForFunction(()=>document.body.hidden);frame=await previewFrame();
+  await writeFile(f.file,'# Shared districts offline\n\n'+block(shared));await reloadPreview(local,()=>key('ctrl+r'));frame=await previewFrame();
   await sharedGeometry('offline-preview');
-  await writeFile(f.file,normal);key('ctrl+r');await local.waitForFunction(()=>document.body.hidden);frame=await previewFrame();await imageReady();
+  await writeFile(f.file,normal);await reloadPreview(local,()=>key('ctrl+r'));frame=await previewFrame();await imageReady();
   const reader=await actionReader(s,name,local,undefined,async()=>{await front(local);key('alt+shift+k');});await offline(reader,true);await ready(reader);page=reader;frame=await reader.renderer();await front(reader);
   await refresh(normal.replace('North beacon','Offline beacon'));
   check('offline reader rendered new source bytes',await reader.evaluate(()=>!navigator.onLine)&&await frame.evaluate(()=>document.querySelector('.geojson-features').textContent.includes('Offline beacon')));

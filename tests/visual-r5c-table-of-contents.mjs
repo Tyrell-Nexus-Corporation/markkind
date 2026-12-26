@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
-import { actionReader, fileAccess } from './launch.mjs';
+import { actionReader, fileAccess, reloadPreview } from './launch.mjs';
 import { preparePermission } from './native-permissions.mjs';
 import { center, crop, ink, screenBox } from './r5a-display.mjs';
 import { contrast } from '../src/theme.ts';
@@ -253,7 +253,7 @@ export async function tableOfContentsVisual({name,s,f,report},ui) {
   key('Escape');await press(page,'#close');
   check('Close clears the outline and its retained labels',await frame.evaluate(()=>document.querySelector('[id="reader:contents"]').hidden&&!document.querySelector('[id="reader:contents"] nav').textContent));
   check('TOC never creates a tab or a resource grant',JSON.stringify(await page.evaluate(async()=>(await chrome.tabs.query({})).map(t=>t.id).sort()))===JSON.stringify(originalTabs) && (await facts(page)).grants.length===0);
-  page=local;await front(local);key('ctrl+r');await local.waitForFunction(()=>document.body.hidden);frame=await previewFrame();
+  page=local;await front(local);await reloadPreview(local,()=>key('ctrl+r'));frame=await previewFrame();
   await keyboardOpen('preview-no-headings',true);
   check('heading-free preview has no stale entries',await frame.evaluate(()=>!document.querySelector('[id="reader:contents"] a')));
   check('local TOC suite makes no fixture network requests',f.requests.length===0,f.requests);

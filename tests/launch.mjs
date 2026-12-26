@@ -148,3 +148,10 @@ export async function actionReader(session, name, sourcePage, onTriggered, trigg
   const handle=await driver.wait(async()=> (await driver.getAllWindowHandles()).find(h=>!before.has(h)),5000);
   return new FirefoxPage(driver,handle);
 }
+// Reload a previewed tab and wait for the new document's preview. The old page also
+// satisfies `body.hidden` until it unloads, and a new page briefly has no body.
+export async function reloadPreview(page, reload) {
+  await page.evaluate(() => { window.markkindBeforeReload = true; });
+  reload();
+  await page.waitForFunction(() => !window.markkindBeforeReload && !!document.body?.hidden);
+}
