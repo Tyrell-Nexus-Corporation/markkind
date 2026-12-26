@@ -23,7 +23,7 @@ class FirefoxPage {
   async content() { return this.evaluate(() => document.documentElement.outerHTML); }
   async renderer() { return new FirefoxPage(this.driver, this.handle, true); }
 }
-export async function launch(name, { downloadDir, nativeViewport = false } = {}) {
+export async function launch(name, { downloadDir, nativeViewport = false, fixtureHome } = {}) {
   if (name === 'firefox') {
     const identity = JSON.parse(await readFile('dist/firefox-identity.json', 'utf8'));
     const bytes = await readFile('dist/markkind-firefox.xpi');
@@ -34,6 +34,7 @@ export async function launch(name, { downloadDir, nativeViewport = false } = {})
     const manifest = JSON.parse(manifestText), addonID = manifest.browser_specific_settings.gecko.id;
     assert.equal(typeof addonID, 'string'); assert.ok(addonID.length);
     const options = new firefox.Options().setBinary('/usr/bin/firefox').addArguments(...(process.env.HEADED === '1' ? [] : ['-headless'])).setPreference('extensions.webextensions.uuids', JSON.stringify({ [addonID]: '9fdb64a1-51cf-4ae9-98e3-1f6ee3478ff4' }));
+    if (fixtureHome) options.setProfile(resolve(fixtureHome, '.pki/nssdb')).setAcceptInsecureCerts(false);
     if (downloadDir) options.setPreference('browser.download.folderList', 2).setPreference('browser.download.dir', downloadDir);
     const driver = await new Builder().forBrowser('firefox').setFirefoxService(new firefox.ServiceBuilder().addArguments('--allow-system-access')).setFirefoxOptions(options).build();
     try {
@@ -58,6 +59,7 @@ export async function launch(name, { downloadDir, nativeViewport = false } = {})
     } catch (error) { await driver.quit(); throw error; }
   }
   const browser = await puppeteer.launch({
+    ...(fixtureHome ? { env: { ...process.env, HOME: fixtureHome, XDG_DATA_HOME: resolve(fixtureHome, '.local/share') } } : {}),
     browser: 'chrome', executablePath: '/usr/bin/google-chrome-stable',
     defaultViewport: nativeViewport ? null : { width: 1280, height: 1000 },
     headless: process.env.HEADED !== '1', pipe: true, enableExtensions: true,

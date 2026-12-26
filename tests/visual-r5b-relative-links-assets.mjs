@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { actionReader } from './launch.mjs';
+import { fixtures } from './fixtures.mjs';
 import { preparePermission } from './native-permissions.mjs';
 import { center, crop, ink, screenBox } from './r5a-display.mjs';
 
@@ -10,9 +11,19 @@ const source = await readFile(new URL('./fixtures/r5b-relative-links-assets.md',
 const docPath = '/harbor/log/entry.md', guidePath = '/harbor/guide.md';
 const east = '/harbor/log/signals/flag.png?side=east', west = '/harbor/log/signals/flag.png?side=west';
 
-export async function relativeLinksAssetsVisual({name,s,f,report}, {capture,check,click,key,text}) {
+export async function relativeLinksAssetsVisual(context, ui) {
+  const http = await fixtures({imageWidth:64,imageHeight:32});
+  try {
+    const control = {};
+    context.report.http = control;
+    await exercise({...context, f:http, report:control}, {...ui,capture:id=>ui.capture('http-'+id)},false);
+  } finally { await http.close(); }
+  await exercise(context,ui,true);
+}
+
+async function exercise({name,s,f,report}, {capture,check,click,key,text,words}, secure) {
   const chromeBrowser = name === 'chrome', url = f.base+docPath, destination = f.base+guidePath+'#landing';
-  const host = new URL(f.base).host, originPattern = `http://${new URL(f.base).hostname}/*`;
+  const host = new URL(f.base).host, originPattern = `${new URL(f.base).protocol}//${new URL(f.base).hostname}/*`;
   const setup = ['/login',docPath];
   f.setContent(() => source);
   report.fixture = {url,sha256:createHash('sha256').update(source).digest('hex')};
@@ -84,10 +95,27 @@ export async function relativeLinksAssetsVisual({name,s,f,report}, {capture,chec
   await press('#resource-panel > summary'); await reveal('#resources');
   const offers = await page.evaluate(() => [...document.querySelectorAll('#resources button[data-url]')].map(b =>
     ({url:b.dataset.url,label:b.parentElement.firstChild.textContent.trim(),button:b.textContent})));
+  if (!secure) {
+    assert.deepEqual(offers,[]);
+    const blocked = await page.evaluate(()=>document.querySelector('#resources').innerText);
+    check('HTTP images have no approval control or grant',blocked.includes('Remote PNGs require HTTPS') && !(await facts()).grants.length,blocked);
+    text(await capture('blocked-http'),/Remote PNGs require HTTPS/i,crop(await screenBox(page,'#resources')),6);
+    await press('#resource-panel > summary');
+    await confirmGuide(setup);
+    assert.deepEqual((await facts()).grants, []);
+    await page.close(); await tab.close();
+    return;
+  }
   assert.deepEqual(offers.map(o => o.url),[f.base+east,f.base+west]);
   check('each approval row names its exact URL and starts unapproved',offers.every(o => o.label.endsWith(': '+o.url) && o.button === 'Approve exact resource') && !(await facts()).grants.length,offers);
   const offered = await capture('exact-offers');
-  for (const path of [east,west]) text(offered,new RegExp(RegExp.escape(f.base+path)),crop(await screenBox(page,`#resources p:has(button[data-url=${JSON.stringify(f.base+path)}])`)),6);
+  for (const path of [east,west]) {
+    // The disclosure can wrap at '?' in Firefox. Check the exact DOM string above
+    // and every visible character, ignoring only line breaks introduced by OCR.
+    const region = crop(await screenBox(page,`#resources p:has(button[data-url=${JSON.stringify(f.base+path)}])`));
+    const visible = words(offered,region,6);
+    check('approval shows the entire URL including query',visible.replace(/\s/g,'').includes(f.base+path),visible);
+  }
   assert.equal(await hasHost(),false);
   await press(`#resources button[data-url=${JSON.stringify(f.base+west)}]`);
   const permission = await capture('native-asset-permission');
@@ -122,24 +150,27 @@ export async function relativeLinksAssetsVisual({name,s,f,report}, {capture,chec
   traffic('the heading jump made no fixture request',approvedPaths);
   await frameClick('#harbor-log'); await frame.waitForFunction(() => document.querySelector('h1').getBoundingClientRect().bottom > 0);
 
-  await prompt('before-open'); assert.deepEqual(await tabs(),initialTabs);
-  traffic('showing confirmation again still did not request the guide',approvedPaths);
-  const handles = chromeBrowser ? s.browser.targets() : await page.driver.getAllWindowHandles();
-  await press('#confirm-link');
-  if (chromeBrowser) {
-    const target = await s.browser.waitForTarget(t => !handles.includes(t) && t.type()==='page' && t.url()===destination,{timeout:5000});
-    const opened = await target.page(); await opened.waitForFunction(() => document.body?.innerText.includes('stone steps'));
-    report.openedURL = opened.url();
-  } else {
-    const driver = page.driver, next = await driver.wait(async () => (await driver.getAllWindowHandles()).find(h => !handles.includes(h)),5000);
-    await driver.switchTo().window(next); await driver.wait(async () => await driver.getCurrentUrl() === destination,5000);
-    report.openedURL = await driver.getCurrentUrl();
+  await confirmGuide(approvedPaths);
+  async function confirmGuide(approvedPaths) {
+    await prompt('before-open'); assert.deepEqual(await tabs(),initialTabs);
+    traffic('showing confirmation again still did not request the guide',approvedPaths);
+    const handles = chromeBrowser ? s.browser.targets() : await page.driver.getAllWindowHandles();
+    await press('#confirm-link');
+    if (chromeBrowser) {
+      const target = await s.browser.waitForTarget(t => !handles.includes(t) && t.type()==='page' && t.url()===destination,{timeout:5000});
+      const opened = await target.page(); await opened.waitForFunction(() => document.body?.innerText.includes('stone steps'));
+      report.openedURL = opened.url();
+    } else {
+      const driver = page.driver, next = await driver.wait(async () => (await driver.getAllWindowHandles()).find(h => !handles.includes(h)),5000);
+      await driver.switchTo().window(next); await driver.wait(async () => await driver.getCurrentUrl() === destination,5000);
+      report.openedURL = await driver.getCurrentUrl();
+    }
+    const landed = await capture('opened-guide');
+    text(landed,new RegExp(RegExp.escape(host+guidePath+'#landing')),'900x48+65+40',11,['-colorspace','Gray','-auto-level','-negate']);
+    text(landed,/Tie up at the stone steps/i,'900x200+0+85',6);
+    const afterTabs = await tabs();
+    check('explicit Open added one tab at the exact confirmed browser URL',report.openedURL === destination && afterTabs.length === initialTabs.length+1 && initialTabs.every(t => afterTabs.includes(t)),{before:initialTabs,after:afterTabs,url:report.openedURL});
+    const guideGet = traffic('the guide GET did not contain the fragment; east was never requested',[...approvedPaths,guidePath]).at(-1);
+    assert.equal(guideGet.referer,null);
   }
-  const landed = await capture('opened-guide');
-  text(landed,new RegExp(RegExp.escape(host+guidePath+'#landing')),'900x48+65+40',11);
-  text(landed,/Tie up at the stone steps/i,'900x200+0+85',6);
-  const afterTabs = await tabs();
-  check('explicit Open added one tab at the exact confirmed browser URL',report.openedURL === destination && afterTabs.length === initialTabs.length+1 && initialTabs.every(t => afterTabs.includes(t)),{before:initialTabs,after:afterTabs,url:report.openedURL});
-  const guideGet = traffic('the guide GET did not contain the fragment; east was never requested',[...approvedPaths,guidePath]).at(-1);
-  assert.equal(guideGet.referer,null);
 }

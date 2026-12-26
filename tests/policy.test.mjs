@@ -1,12 +1,25 @@
 // Pure authorization rules, independent of browser automation.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resourceURL, hostPattern, sameStamp, sameSnapshot, isStamp, boundedBytes, MAX_BYTES, pngData } from '../src/policy.ts';
+import { navigationURL, resourceURL, hostPattern, sameStamp, sameSnapshot, isStamp, boundedBytes, MAX_BYTES, pngData } from '../src/policy.ts';
 test('browser host permission excludes ports without weakening exact resource identity', () => {
   assert.equal(hostPattern('https://example.org:8443/a.md'), 'https://example.org/*');
   assert.equal(hostPattern('http://[::1]:8080/a.md'), 'http://[::1]/*');
   assert.notEqual(resourceURL('https://example.org:8443/x.png','https://example.org/a.md'),resourceURL('https://example.org/x.png','https://example.org/a.md'));
   for(const url of ['file:///a.md','https://user:password@example.org/a.md','javascript:alert(1)']) assert.throws(()=>hostPattern(url));
+});
+test('remote PNGs require HTTPS even for HTTP tabs and local files', () => {
+  const http = 'http://example.org/doc.md';
+  const local = 'file:///home/doc.md';
+  for (const base of [http, local, 'https://example.org/doc.md']) {
+    assert.throws(() => resourceURL('HtTp://127.0.0.1/private.png?q=1', base));
+    assert.equal(resourceURL('https://cdn.example.org/a.png?q=1#x', base), 'https://cdn.example.org/a.png?q=1');
+  }
+  for (const ref of ['a.png', '//cdn.example.org/a.png']) assert.throws(() => resourceURL(ref, http), /HTTPS/);
+  assert.equal(resourceURL('a.png', local), 'file:///home/a.png');
+  assert.equal(navigationURL(http, http), http);
+  assert.equal(navigationURL('next.md', http), 'http://example.org/next.md');
+  assert.throws(() => navigationURL(http, 'https://example.org/doc.md'));
 });
 test('URL identity keeps queries, normalizes paths and drops fragments', () => {
   assert.equal(resourceURL('../image.png?a=1#x', 'https://example.org/docs/a.md'), 'https://example.org/image.png?a=1');

@@ -19,12 +19,13 @@ const requested = process.argv.slice(2).filter(arg => !['--engines','--reader'].
 const names = requested.length ? requested : ['chrome', 'firefox'];
 let failures = 0;
 for (const name of names) {
-  const fixture = await fixtures();
+  const artifact = JSON.parse(await readFile(`dist/${name}-identity.json`, 'utf8'));
   let session;
-  const report = { browser: name, tests: [], limitations: [], requests: fixture.requests, artifact: JSON.parse(await readFile(`dist/${name}-identity.json`, 'utf8')) };
+  const fixture = await fixtures({ secure: true });
+  const report = { browser: name, tests: [], limitations: [], requests: fixture.requests, artifact };
   const check = async (label, fn) => { const detail = await fn(); report.tests.push({ label, result: 'pass', detail: detail ?? null }); console.log(name, 'PASS', label, detail ?? ''); };
   try {
-    session = await launch(name);
+    session = await launch(name, { fixtureHome: fixture.home });
     const { browser, id } = session;
     let page = session.page;
     if (name === 'chrome') { report.console = []; page.on('console', message => report.console.push(message.text())); }
@@ -96,7 +97,7 @@ for (const name of names) {
         await actionPage.waitForFunction(()=>document.querySelector('#status').textContent==='Rendered');
         assert.equal(await actionPage.evaluate(()=>document.querySelector('#raw').textContent),fixture.content());
         const permissions=await actionPage.evaluate(()=>chrome.permissions.getAll());
-        assert.equal(permissions.origins.some(origin=>origin.startsWith('http:')),false);
+        assert.equal(permissions.origins.some(origin=>/^https?:/.test(origin)),false);
       } finally { await actionPage.close(); }
     });
     await check('authenticated source capture without credential extraction', async () => {
@@ -112,6 +113,9 @@ for (const name of names) {
       return (await facts()).source;
     });
     await check('exact query-sensitive anonymous resource grant', async () => {
+      const notice = await page.evaluate(() => document.querySelector('#resources button[data-url$="image.png?version=1"]').parentElement.textContent);
+      assert.match(notice, /network address.*PNG URL.*query parameters.*No cookies or referrer/);
+      assert.ok(notice.includes(`${fixture.base}/image.png?version=1`));
       await approve('/image.png?version=1');
       await waitStatus('Rendered');
       const frame = await page.renderer();
@@ -385,7 +389,7 @@ for (const name of names) {
           chrome.developerPrivate.updateExtensionConfiguration({ extensionId: id, hostAccess: 'ON_CLICK' }, () => chrome.runtime.lastError ? reject(new Error(chrome.runtime.lastError.message)) : resolve());
         }), id);
         await settings.close();
-      } else assert.equal(await page.evaluate(() => chrome.permissions.remove({ origins: ['http://127.0.0.1/*'] })), true);
+      } else assert.equal(await page.evaluate(() => chrome.permissions.remove({ origins: ['https://127.0.0.1/*'] })), true);
       await waitStatus('Browser permission removed');
       assert.deepEqual((await facts()).grants, []);
       assert.equal(await page.evaluate(() => document.querySelector('#raw').textContent), '');
@@ -402,8 +406,8 @@ for (const name of names) {
       await session.page.screenshot({ path: `test-results/${name}-failure.png` }).catch(() => {});
     }
   } finally {
-    if (session) await session.browser.close();
-    await fixture.close();
+    try { await session?.browser.close(); }
+    finally { await fixture.close(); }
     await writeFile(`test-results/${name}${readerOnly ? '-reader' : engineOnly ? '-engines' : ''}.json`, JSON.stringify(report, null, 2) + '\n');
   }
 }

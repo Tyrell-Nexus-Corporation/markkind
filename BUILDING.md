@@ -24,7 +24,7 @@ Mozilla's default reviewer environment may differ. Supply this Node version, npm
 
 ## Test prerequisites
 
-Unit and rendering checks use Google Chrome, ImageMagick, Tesseract with English data, and Python 3.10+. Installed tests use `/usr/bin/google-chrome-stable` and `/usr/bin/firefox`, plus Xvfb, xauth, xdotool, xdpyinfo, xprop, and `dbus-run-session`. Native corpus tests need `cmark` 0.31.2 and `cmark-gfm` 0.29.0.gfm.13. Selenium Manager supplies geckodriver if not cached. The harness never uses a personal browser profile.
+Unit and rendering checks use Google Chrome, ImageMagick, Tesseract with English data, and Python 3.10+. Installed tests use `/usr/bin/google-chrome-stable` and `/usr/bin/firefox`, plus Xvfb, xauth, xdotool, xdpyinfo, xprop, and `dbus-run-session`. Native corpus tests need `cmark` 0.31.2 and `cmark-gfm` 0.29.0.gfm.13. Selenium Manager supplies geckodriver if not cached. HTTPS image fixtures also require OpenSSL 3 and NSS `certutil`. The harness trusts a temporary loopback issuer only in disposable browser stores. It never uses a personal browser profile.
 
 On Arch Linux, the display tools come from `xorg-server-xvfb`, `xorg-xauth`, `xdotool`, `xorg-xdpyinfo`, and `xorg-xprop`. Browser binaries and OCR tools must be installed separately. Run display suites **serially**, because independent Xvfb allocation can collide.
 
